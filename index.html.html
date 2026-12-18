@@ -1,0 +1,4796 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>კონვოლუციური ნეირონული ქსელები (CNN) v2 — ინტერაქტიული სიმულატორი</title>
+  <style>
+    :root {
+      --bg: #eef4fb;
+      --card: #ffffff;
+      --card-sub: #f6f9fe;
+      --border: #d2deec;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --accent: #dc2626;
+      --success: #15803d;
+      --warning: #b45309;
+      --purple: #6d28d9;
+      --shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Georgian", sans-serif;
+      background: linear-gradient(180deg, #e8f1fb 0%, #f4f7fb 100%);
+      color: var(--text);
+      line-height: 1.48;
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, #ffffff 0%, #e7f0fc 100%);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .header-text h1 {
+      font-size: clamp(1.45rem, 2.8vw, 2.1rem);
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -0.02em;
+      margin-bottom: 4px;
+    }
+
+    .header-text p {
+      color: var(--muted);
+      font-size: clamp(0.9rem, 1.4vw, 1rem);
+      max-width: 780px;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* Demo status banner */
+    .demo-banner {
+      display: none;
+      background: #1e3a8a;
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 10px 16px;
+      margin-bottom: 16px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .demo-banner.visible {
+      display: flex;
+    }
+
+    /* Layout Grids */
+    .grid-top {
+      display: grid;
+      grid-template-columns: minmax(300px, 1fr) minmax(440px, 1.7fr);
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .grid-mid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .grid-bottom {
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .grid-extra {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 1040px) {
+      .grid-top,
+      .grid-mid,
+      .grid-bottom,
+      .grid-extra {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Cards */
+    .card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-bottom: 1px solid #e7eef7;
+      padding-bottom: 10px;
+    }
+
+    .card-title {
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.88rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .badge-purple { background: var(--purple); }
+    .badge-green { background: var(--success); }
+
+    .card-desc {
+      font-size: 0.9rem;
+      color: var(--muted);
+      background: var(--card-sub);
+      border-left: 4px solid var(--primary);
+      padding: 8px 12px;
+      border-radius: 0 10px 10px 0;
+    }
+
+    /* Buttons */
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 650;
+      padding: 8px 12px;
+      border-radius: 9px;
+      border: 1.5px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.14s ease;
+      user-select: none;
+    }
+
+    button:hover {
+      background: #edf3fc;
+      border-color: #a9bedb;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    button.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    button.btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    button.btn-primary:hover { background: var(--primary-hover); }
+
+    button.btn-success {
+      background: var(--success);
+      color: #fff;
+      border-color: var(--success);
+    }
+    button.btn-success:hover { background: #166534; }
+
+    button.btn-danger {
+      color: #b91c1c;
+      border-color: #fca5a5;
+      background: #fef2f2;
+    }
+    button.btn-danger:hover { background: #fee2e2; }
+
+    button.btn-warning {
+      background: #fef3c7;
+      border-color: #f59e0b;
+      color: #92400e;
+    }
+    button.btn-warning:hover { background: #fde68a; }
+
+    button.btn-purple {
+      background: var(--purple);
+      border-color: var(--purple);
+      color: #fff;
+    }
+    button.btn-purple:hover { background: #5b21b6; }
+
+    /* Toggles */
+    .toggles-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      background: var(--card-sub);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px 12px;
+    }
+
+    .toggle-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-item input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .toggle-item select {
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 7px;
+      border: 1.5px solid #94a3b8;
+      background: #fff;
+      color: var(--text);
+    }
+
+    /* 1. Input Grid */
+    .input-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pixel-grid {
+      display: grid;
+      grid-template-columns: repeat(14, 1fr);
+      width: 100%;
+      max-width: 356px;
+      aspect-ratio: 1 / 1;
+      border: 2.5px solid #1e293b;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #ffffff;
+      touch-action: none;
+    }
+
+    .pixel-cell {
+      border: 1px solid #e2e8f0;
+      cursor: crosshair;
+      transition: background-color 0.08s ease;
+    }
+
+    .pixel-cell.in-window {
+      box-shadow: inset 0 0 0 2.5px #ef4444;
+      z-index: 2;
+      position: relative;
+    }
+
+    .pixel-cell.noisy {
+      box-shadow: inset 0 0 0 2px #f59e0b;
+    }
+
+    .draw-hint {
+      font-size: 0.82rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    /* 2. Convolution Section */
+    .conv-layout {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 680px) {
+      .conv-layout { grid-template-columns: 1fr; }
+    }
+
+    .kernel-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      background: var(--card-sub);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .kernel-label {
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: var(--text);
+      text-align: center;
+    }
+
+    .kernel-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 54px);
+      gap: 5px;
+    }
+
+    .kernel-cell {
+      width: 54px;
+      height: 54px;
+      border: 2px solid #94a3b8;
+      border-radius: 9px;
+      font-size: 1.08rem;
+      font-weight: 800;
+      text-align: center;
+      font-family: inherit;
+      color: #fff;
+      transition: transform 0.1s ease;
+    }
+
+    .kernel-cell:focus {
+      outline: 3px solid #f59e0b;
+      transform: scale(1.04);
+    }
+
+    .formula-box {
+      background: #e9f0fa;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 8px 12px;
+      text-align: center;
+      font-family: "Cambria Math", "Times New Roman", serif;
+      font-size: 1.04rem;
+      color: #0f172a;
+      width: 100%;
+    }
+
+    .formula-note {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+      max-width: 245px;
+    }
+
+    .heatmap-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .feature-map-grid {
+      display: grid;
+      width: 100%;
+      max-width: 324px;
+      aspect-ratio: 1 / 1;
+      border: 2.5px solid #1e293b;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #08306b;
+    }
+
+    .fm-cell {
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+    }
+
+    .fm-cell.active-cell {
+      outline: 2.5px solid #ef4444;
+      outline-offset: -2px;
+      z-index: 3;
+      position: relative;
+    }
+
+    .calc-inspector {
+      width: 100%;
+      background: #f6f9fe;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.84rem;
+      color: var(--text);
+      min-height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .legend-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      width: 100%;
+      max-width: 324px;
+    }
+
+    .legend-gradient {
+      flex: 1;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #08306b 0%, #06b6d4 35%, #facc15 65%, #f97316 82%, #dc2626 100%);
+      border: 1px solid #cbd5e1;
+    }
+
+    /* 3. Feature Maps Stack */
+    .fm-stack {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      align-items: center;
+    }
+
+    @media (max-width: 640px) {
+      .fm-stack { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .mini-fm-card {
+      background: var(--card-sub);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+
+    .mini-fm-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary);
+    }
+
+    .mini-fm-grid {
+      display: grid;
+      width: 100%;
+      max-width: 112px;
+      aspect-ratio: 1 / 1;
+      border: 1.5px solid #334155;
+      border-radius: 5px;
+      overflow: hidden;
+    }
+
+    .mini-fm-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text);
+      text-align: center;
+    }
+
+    /* 4. Max Pooling */
+    .pooling-layout {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      padding: 6px 0;
+    }
+
+    .pool-matrix {
+      display: grid;
+      grid-template-columns: repeat(4, 52px);
+      gap: 4px;
+      padding: 6px;
+      background: #e2e8f0;
+      border-radius: 10px;
+      border: 2px solid #94a3b8;
+    }
+
+    .pool-out-matrix {
+      display: grid;
+      grid-template-columns: repeat(2, 60px);
+      gap: 5px;
+      padding: 6px;
+      background: #e2e8f0;
+      border-radius: 10px;
+      border: 2px solid #64748b;
+    }
+
+    .pool-cell {
+      height: 48px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.05rem;
+      border: 2px solid rgba(15, 23, 42, 0.12);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .pool-out-cell {
+      height: 56px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.2rem;
+      background: #ffffff;
+      color: #64748b;
+      border: 2px dashed #94a3b8;
+      transition: all 0.25s ease;
+    }
+
+    .pool-out-cell.filled {
+      border-style: solid;
+      color: #0f172a;
+      transform: scale(1.04);
+    }
+
+    .q0 { background: #dbeafe; color: #1e3a8a; }
+    .q1 { background: #dcfce7; color: #14532d; }
+    .q2 { background: #fef3c7; color: #78350f; }
+    .q3 { background: #fce7f3; color: #831843; }
+
+    .pool-cell.is-max {
+      transform: scale(1.1);
+      box-shadow: 0 0 0 3px #0f172a;
+      z-index: 2;
+    }
+
+    .pool-arrow {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    /* 5. Fully Connected & Output */
+    .nn-container {
+      width: 100%;
+      overflow-x: auto;
+      display: flex;
+      justify-content: center;
+    }
+
+    #nn-svg {
+      width: 100%;
+      max-width: 640px;
+      height: auto;
+      display: block;
+    }
+
+    @keyframes pulseSignal {
+      0%, 100% { stroke-opacity: 0.2; }
+      50% { stroke-opacity: 0.9; }
+    }
+
+    .signal-active {
+      animation: pulseSignal 1.4s infinite ease-in-out;
+    }
+
+    .output-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .prob-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .prob-label {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 0.94rem;
+    }
+
+    .prob-track {
+      width: 100%;
+      height: 22px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #cbd5e1;
+    }
+
+    .prob-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .fill-cat { background: linear-gradient(90deg, #ef4444, #dc2626); }
+    .fill-dog { background: linear-gradient(90deg, #3b82f6, #1d4ed8); }
+    .fill-bird { background: linear-gradient(90deg, #10b981, #047857); }
+    .fill-shield { background: linear-gradient(90deg, #8b5cf6, #6d28d9); }
+    .fill-book { background: linear-gradient(90deg, #f59e0b, #b45309); }
+
+    .why-box {
+      background: #fffbeb;
+      border: 1.5px solid #fcd34d;
+      color: #78350f;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.87rem;
+      margin-top: 4px;
+    }
+
+    /* 6. Mini-game: Guess the Filter */
+    .game-layout {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .game-grid {
+      display: grid;
+      width: 168px;
+      height: 168px;
+      border: 2.5px solid #1e293b;
+      border-radius: 8px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .game-controls {
+      flex: 1;
+      min-width: 240px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .score-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: #eef2ff;
+      border: 1px solid #c7d2fe;
+      color: #3730a3;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .game-feedback {
+      font-size: 0.9rem;
+      font-weight: 700;
+      min-height: 24px;
+    }
+
+    /* 7. Classroom Checklist */
+    .checklist {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: var(--card-sub);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    .check-item input {
+      margin-top: 3px;
+      width: 17px;
+      height: 17px;
+      accent-color: var(--success);
+      flex-shrink: 0;
+    }
+
+    .check-item.done span {
+      text-decoration: line-through;
+      color: #64748b;
+    }
+
+    /* Navigation Tabs */
+    .tab-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 8px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      position: sticky;
+      top: 10px;
+      z-index: 40;
+    }
+
+    .tab-btn {
+      flex: 1;
+      min-width: 140px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1.5px solid transparent;
+      background: #f6f9fe;
+      color: var(--text);
+      font-size: 0.92rem;
+      font-weight: 750;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .tab-btn:hover {
+      background: #e7f0fc;
+      border-color: #bfdbfe;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25);
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* Mini-Course Styles */
+    .course-header-card {
+      background: linear-gradient(135deg, #ffffff 0%, #eef2ff 100%);
+      border: 1.5px solid #c7d2fe;
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .course-progress-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 16px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #cbd5e1;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #2563eb 0%, #16a34a 100%);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .certificate-banner {
+      display: none;
+      background: linear-gradient(135deg, #fef9c3 0%, #fde68a 100%);
+      border: 2px solid #f59e0b;
+      border-radius: 14px;
+      padding: 14px 18px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      color: #78350f;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.2);
+    }
+
+    .certificate-banner.unlocked {
+      display: flex;
+    }
+
+    .lessons-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .lesson-card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      transition: border-color 0.2s ease;
+    }
+
+    .lesson-card.completed {
+      border-color: #86efac;
+    }
+
+    .lesson-head {
+      padding: 14px 18px;
+      background: #f8fbff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .lesson-head:hover {
+      background: #eef5ff;
+    }
+
+    .lesson-head-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .lesson-num {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .lesson-card.completed .lesson-num {
+      background: var(--success);
+    }
+
+    .lesson-title {
+      font-size: 1.04rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .lesson-status {
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #334155;
+      white-space: nowrap;
+    }
+
+    .lesson-card.completed .lesson-status {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .lesson-body {
+      display: none;
+      padding: 16px 18px;
+      border-top: 1px solid #e7eef7;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .lesson-card.open .lesson-body {
+      display: flex;
+    }
+
+    .lesson-tip {
+      background: #eff6ff;
+      border-left: 4px solid var(--primary);
+      padding: 10px 12px;
+      border-radius: 0 10px 10px 0;
+      font-size: 0.9rem;
+      color: #1e3a8a;
+    }
+
+    .micro-quiz {
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .micro-quiz-q {
+      font-weight: 750;
+      font-size: 0.93rem;
+      color: var(--text);
+    }
+
+    .micro-quiz-feedback {
+      font-size: 0.86rem;
+      font-weight: 700;
+      min-height: 20px;
+    }
+
+    .lesson-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 6px;
+    }
+
+    .highlight-pulse {
+      animation: highlightPulse 1.8s ease-out;
+    }
+
+    @keyframes highlightPulse {
+      0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.65); }
+      40% { box-shadow: 0 0 0 10px rgba(37, 99, 235, 0.15); }
+      100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+    }
+
+    /* Flashcards Module */
+    .fc-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .fc-stat-box {
+      background: var(--card-sub);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .fc-stat-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .fc-stat-value {
+      font-size: 1.28rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .fc-stat-box.know { border-color: #86efac; background: #f0fdf4; }
+    .fc-stat-box.know .fc-stat-value { color: #166534; }
+    .fc-stat-box.review { border-color: #fcd34d; background: #fffbeb; }
+    .fc-stat-box.review .fc-stat-value { color: #b45309; }
+    .fc-stat-box.unseen { border-color: #cbd5e1; background: #f8fafc; }
+
+    .fc-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .fc-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .fc-perspective {
+      width: 100%;
+      max-width: 620px;
+      height: 290px;
+      perspective: 1200px;
+      cursor: pointer;
+    }
+
+    .fc-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+
+    .fc-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .fc-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 18px;
+      border: 2px solid var(--border);
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+      padding: 24px 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+    }
+
+    .fc-front {
+      background: linear-gradient(145deg, #ffffff 0%, #eef5ff 100%);
+      border-color: #bfdbfe;
+    }
+
+    .fc-back {
+      background: linear-gradient(145deg, #0f172a 0%, #1e293b 100%);
+      color: #ffffff;
+      border-color: #334155;
+      transform: rotateY(180deg);
+    }
+
+    .fc-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .fc-back .fc-badge {
+      background: rgba(255, 255, 255, 0.14);
+      color: #e2e8f0;
+    }
+
+    .fc-term {
+      font-size: clamp(1.35rem, 2.8vw, 1.95rem);
+      font-weight: 850;
+      color: #0f172a;
+      line-height: 1.25;
+    }
+
+    .fc-def {
+      font-size: clamp(1rem, 1.8vw, 1.16rem);
+      font-weight: 600;
+      color: #f8fafc;
+      line-height: 1.5;
+      max-width: 520px;
+    }
+
+    .fc-example {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.88rem;
+      color: #cbd5e1;
+    }
+
+    .fc-hint {
+      font-size: 0.82rem;
+      font-weight: 650;
+      color: var(--muted);
+    }
+
+    .fc-back .fc-hint {
+      color: #94a3b8;
+    }
+
+    .fc-status-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 5px;
+    }
+
+    .fc-assess-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .fc-nav-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .fc-empty {
+      background: var(--card-sub);
+      border: 2px dashed var(--border);
+      border-radius: 16px;
+      padding: 36px 20px;
+      text-align: center;
+      width: 100%;
+      max-width: 620px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    /* Certificate Module */
+    .cert-layout {
+      display: grid;
+      grid-template-columns: minmax(290px, 360px) 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      .cert-layout { grid-template-columns: 1fr; }
+    }
+
+    .cert-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: var(--card-sub);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-group label {
+      font-size: 0.86rem;
+      font-weight: 750;
+      color: var(--text);
+    }
+
+    .form-group input[type="text"],
+    .form-group input[type="date"] {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      font-family: inherit;
+      font-size: 0.92rem;
+      color: var(--text);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .form-group input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+    }
+
+    .cert-status-box {
+      border-radius: 12px;
+      padding: 12px;
+      border: 1.5px solid #fcd34d;
+      background: #fffbeb;
+      color: #78350f;
+      font-size: 0.86rem;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .cert-status-box.ready {
+      border-color: #86efac;
+      background: #f0fdf4;
+      color: #166534;
+    }
+
+    .cert-stats-mini {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .cert-stat-chip {
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(15, 23, 42, 0.1);
+      border-radius: 9px;
+      padding: 7px 6px;
+      text-align: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .cert-stat-chip strong {
+      display: block;
+      font-size: 1rem;
+      color: var(--primary);
+    }
+
+    .cert-preview-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .certificate-paper {
+      width: 100%;
+      max-width: 820px;
+      background:
+        radial-gradient(circle at top right, rgba(217, 119, 6, 0.08), transparent 40%),
+        radial-gradient(circle at bottom left, rgba(29, 78, 216, 0.08), transparent 42%),
+        linear-gradient(145deg, #fffdf7 0%, #ffffff 55%, #f8faff 100%);
+      border: 3px solid #1e3a8a;
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.12);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .certificate-inner {
+      border: 2px solid #d97706;
+      outline: 1px dashed rgba(217, 119, 6, 0.55);
+      outline-offset: -8px;
+      border-radius: 8px;
+      padding: 32px 30px 26px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      position: relative;
+    }
+
+    .cert-corner {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      border: 3px solid #d97706;
+      pointer-events: none;
+    }
+    .cert-corner.tl { top: 10px; left: 10px; border-right: none; border-bottom: none; }
+    .cert-corner.tr { top: 10px; right: 10px; border-left: none; border-bottom: none; }
+    .cert-corner.bl { bottom: 10px; left: 10px; border-right: none; border-top: none; }
+    .cert-corner.br { bottom: 10px; right: 10px; border-left: none; border-top: none; }
+
+    .cert-title {
+      font-size: clamp(1.7rem, 3.2vw, 2.5rem);
+      font-weight: 900;
+      color: #1e3a8a;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .cert-subtitle {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #b45309;
+      letter-spacing: 0.06em;
+    }
+
+    .cert-recipient-label {
+      font-size: 0.98rem;
+      color: #475569;
+      margin-top: 6px;
+    }
+
+    .cert-recipient-name {
+      font-size: clamp(1.45rem, 2.8vw, 2.15rem);
+      font-weight: 850;
+      color: #0f172a;
+      border-bottom: 2.5px solid #d97706;
+      padding: 2px 24px 6px;
+      min-width: 260px;
+      max-width: 100%;
+      word-break: break-word;
+    }
+
+    .cert-body-text {
+      font-size: clamp(0.92rem, 1.5vw, 1.05rem);
+      color: #334155;
+      max-width: 610px;
+      line-height: 1.55;
+      margin-top: 4px;
+    }
+
+    .cert-pills-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin: 6px 0;
+    }
+
+    .cert-pill {
+      background: #eff6ff;
+      border: 1.5px solid #bfdbfe;
+      color: #1e3a8a;
+      font-size: 0.84rem;
+      font-weight: 800;
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    .cert-footer {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-top: 18px;
+      padding-top: 12px;
+      align-items: end;
+    }
+
+    @media (max-width: 600px) {
+      .cert-footer { grid-template-columns: 1fr; text-align: center; }
+      .certificate-inner { padding: 24px 16px 20px; }
+    }
+
+    .cert-meta-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.84rem;
+      color: #334155;
+    }
+
+    .cert-sig-line {
+      width: 100%;
+      max-width: 190px;
+      border-bottom: 1.5px solid #334155;
+      padding-bottom: 3px;
+      font-weight: 750;
+      color: #0f172a;
+      min-height: 22px;
+    }
+
+    .cert-meta-label {
+      font-size: 0.74rem;
+      color: #64748b;
+      font-weight: 700;
+    }
+
+    .cert-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .cert-actions button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Deepfake Detective Lab Module */
+    .df-hero-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .df-stat-card {
+      background: var(--card-sub);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .df-stat-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .df-stat-val {
+      font-size: 1.25rem;
+      font-weight: 850;
+      color: var(--primary);
+    }
+
+    .df-layout {
+      display: grid;
+      grid-template-columns: minmax(250px, 320px) 1fr;
+      gap: 16px;
+      align-items: start;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 980px) {
+      .df-layout { grid-template-columns: 1fr; }
+    }
+
+    .df-case-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .df-case-btn {
+      width: 100%;
+      text-align: left;
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--card-sub);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .df-case-btn.active {
+      background: #eff6ff;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.14);
+    }
+
+    .df-case-btn.solved {
+      border-color: #86efac;
+    }
+
+    .df-case-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+
+    .df-case-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .df-stage-card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .df-lens-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .df-lens-btn.active-lens {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
+
+    .df-visual-split {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 740px) {
+      .df-visual-split { grid-template-columns: 1fr; }
+    }
+
+    .df-canvas-frame {
+      background: #0f172a;
+      border: 2px solid #334155;
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #df-scene-svg {
+      width: 100%;
+      max-width: 440px;
+      height: auto;
+      border-radius: 8px;
+      display: block;
+    }
+
+    .df-clue-box {
+      background: var(--card-sub);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .df-clue-meter {
+      height: 10px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+
+    .df-clue-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f59e0b, #dc2626);
+      transition: width 0.3s ease;
+    }
+
+    .df-verdict-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 4px;
+    }
+
+    .df-feedback {
+      font-size: 0.9rem;
+      font-weight: 750;
+      min-height: 22px;
+    }
+
+    .df-bottom-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 980px) {
+      .df-bottom-grid { grid-template-columns: 1fr; }
+    }
+
+    .df-gradient-grid {
+      display: grid;
+      grid-template-columns: repeat(16, 1fr);
+      width: 100%;
+      max-width: 360px;
+      aspect-ratio: 16 / 6;
+      border: 2px solid #1e293b;
+      border-radius: 8px;
+      overflow: hidden;
+      margin: 0 auto;
+    }
+
+    /* Uploaded Image Forensic Lab */
+    .df-upload-card {
+      background: var(--card-sub);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .df-dropzone {
+      border: 2px dashed #64748b;
+      border-radius: 14px;
+      padding: 18px;
+      background: #ffffff;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .df-dropzone.drag-over {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .df-upload-meta {
+      font-size: 0.84rem;
+      color: var(--muted);
+      font-weight: 650;
+    }
+
+    .df-lab-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(260px, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 820px) {
+      .df-lab-grid { grid-template-columns: 1fr; }
+    }
+
+    .df-canvas-panel {
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .df-canvas-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .df-canvas-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #0f172a;
+      border-radius: 9px;
+      overflow: hidden;
+      border: 1.5px solid #334155;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .df-canvas-box canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .df-canvas-box canvas.dragging {
+      cursor: grabbing;
+    }
+
+    .df-loupe-lens {
+      position: absolute;
+      width: 118px;
+      height: 118px;
+      border-radius: 50%;
+      border: 3px solid #f59e0b;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      display: none;
+      overflow: hidden;
+      z-index: 5;
+      background: #0f172a;
+    }
+
+    .df-noise-panel {
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 14px;
+      align-items: center;
+    }
+
+    @media (max-width: 820px) {
+      .df-noise-panel { grid-template-columns: 1fr; }
+    }
+
+    .df-meter-track {
+      width: 100%;
+      height: 14px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+      border: 1px solid #cbd5e1;
+    }
+
+    .df-meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #16a34a 0%, #f59e0b 55%, #dc2626 100%);
+      transition: width 0.3s ease;
+    }
+
+    .df-disclaimer {
+      background: #fffbeb;
+      border: 1.5px solid #fcd34d;
+      color: #78350f;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+      line-height: 1.45;
+    }
+
+    @media print {
+      @page { size: A4 landscape; margin: 10mm; }
+      body {
+        background: #ffffff !important;
+        padding: 0 !important;
+      }
+      header,
+      .demo-banner,
+      .tab-nav,
+      .cert-form,
+      .cert-actions,
+      #panel-simulator,
+      #panel-course,
+      #panel-flashcards,
+      #panel-game,
+      #panel-classroom,
+      #panel-deepfake,
+      #panel-certificate .card-header {
+        display: none !important;
+      }
+      #panel-certificate {
+        display: block !important;
+      }
+      #panel-certificate .card {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+      }
+      .cert-layout {
+        display: block !important;
+      }
+      .certificate-paper {
+        max-width: 100% !important;
+        box-shadow: none !important;
+        margin: 0 auto !important;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header>
+      <div class="header-text">
+        <h1>კონვოლუციური ნეირონული ქსელები (CNN) — v2</h1>
+        <p>
+          ინტერაქციული საგანმანათლებლო სიმულატორი ReLU, Stride, Padding, ადვერსარიალური ხმაურისა და „გამოიცანი ფილტრი“ მინი-თამაშით.
+        </p>
+      </div>
+      <div class="header-actions">
+        <button id="btn-demo" class="btn-purple">🎬 3-წუთიანი დემო</button>
+        <button id="btn-export-png" class="btn-success">💾 PNG ექსპორტი</button>
+      </div>
+    </header>
+
+    <!-- Demo Banner -->
+    <div id="demo-banner" class="demo-banner" role="status">
+      <span id="demo-text">დემო რეჟიმი იწყება...</span>
+      <button id="btn-stop-demo" style="background:#fff;color:#1e3a8a;border:none;padding:5px 10px;">შეწყვეტა</button>
+    </div>
+
+    <!-- Top Navigation Tabs -->
+    <nav class="tab-nav" aria-label="მთავარი ნავიგაცია">
+      <button class="tab-btn active" data-tab="simulator">🎛️ სიმულატორი</button>
+      <button class="tab-btn" data-tab="course">📚 სასწავლო კურსი</button>
+      <button class="tab-btn" data-tab="flashcards">🗂️ ფლეშქარდები</button>
+      <button class="tab-btn" data-tab="game">🎮 მინი-თამაში</button>
+      <button class="tab-btn" data-tab="classroom">📋 საკლასო ბარათი</button>
+      <button class="tab-btn" data-tab="certificate">🏆 სერტიფიკატი</button>
+      <button class="tab-btn" data-tab="deepfake">🎭 დისფეიკი</button>
+    </nav>
+
+    <!-- TAB 1: Simulator -->
+    <div id="panel-simulator" class="tab-panel active">
+    <!-- Row 1: Input & Convolution -->
+    <section class="grid-top">
+      <!-- 1. Input Layer -->
+      <article class="card" id="sec-input">
+        <div class="card-header">
+          <div class="card-title"><span class="step-badge">1</span> შეყვანის ფენა (14×14 ბადე)</div>
+        </div>
+        <div class="card-desc">
+          დახატეთ მაუსით ან თითით. შავი უჯრა = <strong>1</strong>, თეთრი = <strong>0</strong>.
+        </div>
+        <div class="btn-group">
+          <button id="preset-cat" class="active">🐱 კატა</button>
+          <button id="preset-dog">🐶 ძაღლი</button>
+          <button id="preset-bird">🐦 ჩიტი</button>
+          <button id="preset-shield">🛡️ ხმალ-ფარი</button>
+          <button id="preset-book">📖 წიგნი</button>
+          <button id="btn-clear" class="btn-danger">🧹 გასუფთავება</button>
+        </div>
+        <div class="btn-group">
+          <button id="btn-fool" class="btn-warning">⚡ მოატყუე CNN (ხმაური)</button>
+        </div>
+        <div class="input-wrap">
+          <div id="input-grid" class="pixel-grid" aria-label="შეყვანის 14x14 პიქსელური ბადე"></div>
+          <div class="draw-hint">ყვითელი ჩარჩო მიუთითებს დამატებულ ადვერსარიალურ ხმაურზე.</div>
+        </div>
+      </article>
+
+      <!-- 2. Convolution Layer -->
+      <article class="card" id="sec-conv">
+        <div class="card-header">
+          <div class="card-title"><span class="step-badge">2</span> კონვოლუცია (3×3) + ReLU / Padding / Stride</div>
+          <div class="btn-group">
+            <button id="btn-play" class="btn-primary">▶ ანიმაციის დაწყება</button>
+            <button id="btn-pause">⏸ პაუზა</button>
+            <button id="btn-step">⏭ ნაბიჯ-ნაბიჯ</button>
+          </div>
+        </div>
+
+        <div class="btn-group" id="kernel-buttons">
+          <button data-kernel="edge" class="active">კიდეები (Edge)</button>
+          <button data-kernel="vertical">ვერტიკალური</button>
+          <button data-kernel="horizontal">ჰორიზონტალური</button>
+          <button data-kernel="sharpen">გამკვეთრება (Sharpen)</button>
+        </div>
+
+        <div class="toggles-bar" id="sec-toggles">
+          <label class="toggle-item" title="უარყოფით მნიშვნელობებს ცვლის 0-ით">
+            <input type="checkbox" id="toggle-relu" />
+            <span>ReLU აქტივაცია</span>
+          </label>
+          <label class="toggle-item" title="სურათის გარშემო ამატებს 0-ების ჩარჩოს">
+            <input type="checkbox" id="toggle-padding" />
+            <span>Zero Padding</span>
+          </label>
+          <label class="toggle-item">
+            <span>Stride (ნაბიჯი):</span>
+            <select id="select-stride">
+              <option value="1" selected>1</option>
+              <option value="2">2</option>
+            </select>
+          </label>
+          <span id="fm-size-badge" style="margin-left:auto;font-size:0.82rem;font-weight:800;color:var(--primary);">ზომა: 12×12</span>
+        </div>
+
+        <div class="conv-layout">
+          <div class="kernel-panel">
+            <div class="kernel-label">ბირთვი (ფილტრი K) — 3×3</div>
+            <div id="kernel-grid" class="kernel-grid"></div>
+            <div class="formula-box">
+              S(i, j) = &Sigma;<sub>m</sub> &Sigma;<sub>n</sub> I(i+m, j+n) &middot; K(m, n)
+            </div>
+            <div class="formula-note">
+              წითელი = დადებითი (+), ლურჯი = უარყოფითი (−). შეგიძლიათ თავად შეცვალოთ რიცხვები.
+            </div>
+          </div>
+
+          <div class="heatmap-panel">
+            <div class="kernel-label">მახასიათებლების რუკა (<span id="fm-dim-title">12×12</span>)</div>
+            <div id="feature-map-grid" class="feature-map-grid" aria-label="კონვოლუციის რუკა"></div>
+            <div class="legend-bar">
+              <span>დაბალი</span>
+              <div class="legend-gradient"></div>
+              <span>მაღალი</span>
+            </div>
+            <div id="calc-inspector" class="calc-inspector">
+              მიიტანეთ მაუსი რუკის ნებისმიერ უჯრაზე ზუსტი გამოთვლის სანახავად.
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Row 2: Feature Maps Stack & Max Pooling -->
+    <section class="grid-mid">
+      <article class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="step-badge">3</span> 4 ცოცხალი Feature Map</div>
+        </div>
+        <div class="card-desc">
+          ავტომატურად ითვლება არჩეული პარამეტრებით (ReLU / Padding / Stride). დააწკაპუნეთ რუკაზე ფილტრის ასარჩევად.
+        </div>
+        <div id="fm-stack" class="fm-stack"></div>
+      </article>
+
+      <article class="card" id="sec-pooling">
+        <div class="card-header">
+          <div class="card-title"><span class="step-badge">4</span> მაქს-პულინგი (4×4 → 2×2)</div>
+          <div class="btn-group">
+            <button id="btn-pool-run" class="btn-success">▶ გაშვება</button>
+            <button id="btn-pool-rand">🎲 შემთხვევითი განახლება</button>
+          </div>
+        </div>
+        <div class="card-desc">
+          ამცირებს მონაცემების ზომას და ტოვებს მხოლოდ უდიდეს მნიშვნელობას თითოეული ფერადი 2×2 კვადრანტიდან.
+        </div>
+        <div class="pooling-layout">
+          <div>
+            <div style="text-align:center;font-size:0.8rem;font-weight:700;margin-bottom:4px;color:var(--muted);">შეყვანა (4×4)</div>
+            <div id="pool-input" class="pool-matrix"></div>
+          </div>
+          <div class="pool-arrow">→</div>
+          <div>
+            <div style="text-align:center;font-size:0.8rem;font-weight:700;margin-bottom:4px;color:var(--muted);">შედეგი (2×2)</div>
+            <div id="pool-output" class="pool-out-matrix"></div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Row 3: Fully Connected & Output -->
+    <section class="grid-bottom" id="sec-nn">
+      <article class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="step-badge">5</span> სრულად დაკავშირებული ნეირონული ქსელი (SVG)</div>
+        </div>
+        <div class="card-desc">
+          ყველა აღმოჩენილი მახასიათებელი გადადის ნეირონების ფენებში და ითვლება საბოლოო კლასის ალბათობა.
+        </div>
+        <div class="nn-container">
+          <svg id="nn-svg" viewBox="0 0 600 225" role="img" aria-label="ნეირონული ქსელი"></svg>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="step-badge">6</span> პროგნოზი (Output)</div>
+        </div>
+        <div class="output-bars" id="output-bars"></div>
+        <div id="why-box" class="why-box" style="display:none;"></div>
+      </article>
+    </section>
+    </div>
+
+    <!-- TAB 2: Structured Mini-Course -->
+    <div id="panel-course" class="tab-panel">
+      <div class="course-header-card">
+        <div class="course-progress-top">
+          <div>
+            <h2 style="font-size:1.3rem;font-weight:800;color:#0f172a;">📚 სასწავლო კურსი: CNN ნაბიჯ-ნაბიჯ</h2>
+            <p style="font-size:0.9rem;color:var(--muted);">გაიარეთ 5 მოკლე ინტერაქციული გაკვეთილი, უპასუხეთ მიკრო-ქვიზებს და გახსენით <strong>„CNN მკვლევარი“</strong> ბეიჯი.</p>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span id="course-progress-text" class="pill" style="font-size:0.9rem;padding:6px 12px;">0 / 5 გაკვეთილი დასრულებული</span>
+            <button id="btn-course-reset" class="btn-danger">პროგრესის განულება</button>
+          </div>
+        </div>
+        <div class="progress-track" aria-label="კურსის პროგრესი">
+          <div id="course-progress-fill" class="progress-fill"></div>
+        </div>
+        <div id="certificate-banner" class="certificate-banner">
+          <div>
+            <div style="font-size:1.1rem;font-weight:800;">🏆 გილოცავთ! ბეიჯი განბლოკილია: „CNN მკვლევარი“</div>
+            <div style="font-size:0.88rem;">თქვენ წარმატებით დაასრულეთ კონვოლუციური ნეირონული ქსელების ხუთივე გაკვეთილი.</div>
+          </div>
+          <span style="font-size:2rem;">🎓</span>
+        </div>
+      </div>
+
+      <div id="lessons-list" class="lessons-list"></div>
+    </div>
+
+    <!-- TAB: Flashcards & Knowledge Tracker -->
+    <div id="panel-flashcards" class="tab-panel">
+      <article class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="step-badge badge-purple">🗂</span> ფლეშქარდები: მთავარი ცნებები და ცოდნის აღრიცხვა</div>
+          <button id="btn-fc-reset" class="btn-danger">პროგრესის განულება</button>
+        </div>
+
+        <div class="fc-stats-grid">
+          <div class="fc-stat-box know">
+            <span class="fc-stat-label">✅ ვისწავლე / ვიცი</span>
+            <span class="fc-stat-value" id="fc-count-know">0 / 10</span>
+          </div>
+          <div class="fc-stat-box review">
+            <span class="fc-stat-label">🔁 გასამეორებელი</span>
+            <span class="fc-stat-value" id="fc-count-review">0</span>
+          </div>
+          <div class="fc-stat-box unseen">
+            <span class="fc-stat-label">⏳ არ გადახედილი</span>
+            <span class="fc-stat-value" id="fc-count-unseen">10</span>
+          </div>
+          <div class="fc-stat-box">
+            <span class="fc-stat-label">📊 ცოდნის პროგრესი</span>
+            <span class="fc-stat-value" id="fc-percent-text">0%</span>
+          </div>
+        </div>
+
+        <div class="progress-track" aria-label="ფლეშქარდების ცოდნის პროგრესი">
+          <div id="fc-progress-fill" class="progress-fill"></div>
+        </div>
+
+        <div class="fc-toolbar">
+          <div class="btn-group" id="fc-filters">
+            <button data-fc-filter="all" class="active">ყველა (10)</button>
+            <button data-fc-filter="review">გასამეორებელი (0)</button>
+            <button data-fc-filter="know">ვისწავლე (0)</button>
+          </div>
+          <div id="fc-index-pill" class="pill">ბარათი 1 / 10</div>
+        </div>
+
+        <div class="fc-stage">
+          <div id="fc-card-wrap" class="fc-perspective" tabindex="0" role="button" aria-label="ფლეშქარდის გადაბრუნება">
+            <div id="fc-inner" class="fc-inner">
+              <div class="fc-face fc-front">
+                <span id="fc-front-badge" class="fc-badge">CNN ცნება</span>
+                <div id="fc-front-term" class="fc-term">კონვოლუცია</div>
+                <div class="fc-hint">დააჭირეთ გადასაბრუნებლად ↻</div>
+              </div>
+              <div class="fc-face fc-back">
+                <span id="fc-back-badge" class="fc-badge">განმარტება</span>
+                <div id="fc-back-def" class="fc-def"></div>
+                <div id="fc-back-example" class="fc-example"></div>
+                <div class="fc-hint">დააჭირეთ წინა მხარეს დასაბრუნებლად ↻</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="fc-empty-box" class="fc-empty" style="display:none;">
+            ამ ფილტრში ბარათები არ არის. აირჩიეთ სხვა ფილტრი ან დაუბრუნდით „ყველა“-ს.
+          </div>
+
+          <div class="fc-assess-group">
+            <button id="btn-fc-know" class="btn-success" style="min-width:165px;">✅ ვიცი</button>
+            <button id="btn-fc-flip" class="btn-primary">↻ გადაბრუნება</button>
+            <button id="btn-fc-review" class="btn-warning" style="min-width:165px;">🔁 გასამეორებელია</button>
+          </div>
+
+          <div class="fc-nav-group">
+            <button id="btn-fc-prev">← წინა</button>
+            <button id="btn-fc-shuffle" class="btn-purple">🔀 შემთხვევითი</button>
+            <button id="btn-fc-next">შემდეგი →</button>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <!-- TAB 3: Mini-Game -->
+    <div id="panel-game" class="tab-panel">
+      <!-- Guess the Filter Mini-game -->
+      <article class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="step-badge badge-purple">?</span> მინი-თამაში: „გამოიცანი ფილტრი“</div>
+          <div class="score-pills">
+            <span class="pill" id="game-score">ქულა: 0</span>
+            <span class="pill" id="game-streak">სერია: 0 🔥</span>
+          </div>
+        </div>
+        <div class="card-desc">
+          ფილტრის 3×3 მატრიცა დამალულია! დააკვირდით მხოლოდ მიღებულ <strong>Feature Map</strong>-ს და გამოიცანით, რომელი ფილტრია გამოყენებული.
+        </div>
+        <div class="game-layout">
+          <div id="game-fm-grid" class="game-grid" aria-label="დამალული ფილტრის შედეგი"></div>
+          <div class="game-controls">
+            <div class="btn-group" id="game-options">
+              <button data-guess="edge">კიდეები (Edge)</button>
+              <button data-guess="vertical">ვერტიკალური</button>
+              <button data-guess="horizontal">ჰორიზონტალური</button>
+              <button data-guess="sharpen">გამკვეთრება (Sharpen)</button>
+            </div>
+            <div id="game-feedback" class="game-feedback"></div>
+            <div class="btn-group">
+              <button id="btn-game-next" class="btn-purple">🔄 შემდეგი რაუნდი</button>
+              <button id="btn-game-reset" class="btn-danger">ქულების განულება</button>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <!-- TAB 4: Classroom Checklist -->
+    <div id="panel-classroom" class="tab-panel">
+      <!-- Classroom Checklist -->
+      <article class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="step-badge badge-green">✓</span> საკლასო დავალების ბარათი</div>
+        </div>
+        <div class="card-desc">
+          პროექტორზე გამოსაჩენი 3 საკითხი მოსწავლეებისთვის — მონიშნეთ შესრულებისას:
+        </div>
+        <div class="checklist">
+          <label class="check-item">
+            <input type="checkbox" data-check-id="q1" />
+            <span><strong>კითხვა 1:</strong> ჩართეთ <em>Zero Padding</em> და <em>Stride = 2</em>. როგორ შეიცვალა Feature Map-ის ზომა?</span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" data-check-id="q2" />
+            <span><strong>კითხვა 2:</strong> დააჭირეთ <em>„მოატყუე CNN“</em> ღილაკს — შეიცვალა თუ არა პროგნოზი რამდენიმე წერტილის შეცვლით?</span>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" data-check-id="q3" />
+            <span><strong>კითხვა 3:</strong> შეამოწმეთ მინი-თამაშში <em>ვერტიკალური</em> და <em>ჰორიზონტალური</em> ფილტრების განსხვავება.</span>
+          </label>
+        </div>
+      </article>
+    </div>
+
+    <!-- TAB 6: Certificate -->
+    <div id="panel-certificate" class="tab-panel">
+      <article class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="step-badge" style="background:#d97706;">🏆</span> სერტიფიკატი — CNN ინტერაქციული კურსი</div>
+        </div>
+
+        <div class="cert-layout">
+          <!-- Interactive Form & Live Progress -->
+          <div class="cert-form">
+            <div class="form-group">
+              <label for="cert-student">მოსწავლის სახელი და გვარი</label>
+              <input type="text" id="cert-student" placeholder="მაგ: გიორგი ბერიძე" />
+            </div>
+            <div class="form-group">
+              <label for="cert-school">სკოლა / კლასი</label>
+              <input type="text" id="cert-school" placeholder="მაგ: თბილისის №1 სკოლა, IX კლასი" />
+            </div>
+            <div class="form-group">
+              <label for="cert-teacher">მასწავლებლის სახელი</label>
+              <input type="text" id="cert-teacher" placeholder="მაგ: ნინო კაპანაძე" />
+            </div>
+            <div class="form-group">
+              <label for="cert-date">თარიღი</label>
+              <input type="date" id="cert-date" />
+            </div>
+
+            <div id="cert-status-box" class="cert-status-box">
+              <strong id="cert-status-title">პროგრესი იტვირთება...</strong>
+              <span id="cert-status-desc"></span>
+              <div class="cert-stats-mini">
+                <div class="cert-stat-chip"><strong id="cert-sum-lessons">0/5</strong>გაკვეთილი</div>
+                <div class="cert-stat-chip"><strong id="cert-sum-cards">0/10</strong>ფლეშქარდი</div>
+                <div class="cert-stat-chip"><strong id="cert-sum-score">0</strong>ქულა</div>
+              </div>
+            </div>
+
+            <label class="toggle-item" style="background:#ffffff;border:1px solid var(--border);border-radius:10px;padding:8px 10px;">
+              <input type="checkbox" id="cert-override" />
+              <span>მასწავლებლის ნებართვით ჩამოტვირთვა</span>
+            </label>
+          </div>
+
+          <!-- Live Preview & Export -->
+          <div class="cert-preview-wrap">
+            <div class="certificate-paper" id="certificate-paper">
+              <div class="certificate-inner">
+                <span class="cert-corner tl"></span>
+                <span class="cert-corner tr"></span>
+                <span class="cert-corner bl"></span>
+                <span class="cert-corner br"></span>
+
+                <!-- Inline SVG Emblem -->
+                <svg width="74" height="74" viewBox="0 0 80 80" aria-hidden="true">
+                  <circle cx="40" cy="40" r="36" fill="#1e3a8a" stroke="#d97706" stroke-width="3.5" />
+                  <circle cx="40" cy="40" r="29" fill="none" stroke="#fde68a" stroke-width="1.2" stroke-dasharray="3 2" />
+                  <path d="M40 16 L46 28 L59 30 L49 39 L52 52 L40 46 L28 52 L31 39 L21 30 L34 28 Z" fill="#f59e0b" stroke="#fef3c7" stroke-width="1.2" />
+                  <circle cx="40" cy="36" r="5" fill="#1e3a8a" />
+                </svg>
+
+                <div class="cert-subtitle">საგანმანათლებლო ლაბორატორია • CNN</div>
+                <div class="cert-title">სერტიფიკატი</div>
+                <div class="cert-recipient-label">გადაეცემა:</div>
+                <div class="cert-recipient-name" id="prev-cert-student">მოსწავლის სახელი და გვარი</div>
+                <div class="cert-body-text">
+                  კონვოლუციური ნეირონული ქსელების (CNN) ინტერაქტიული კურსისა და პრაქტიკული ლაბორატორიის წარმატებით გავლისთვის
+                </div>
+
+                <div class="cert-pills-row">
+                  <span class="cert-pill" id="prev-cert-lessons">გაკვეთილები: 0 / 5</span>
+                  <span class="cert-pill" id="prev-cert-cards">ფლეშქარდები: 0 / 10</span>
+                  <span class="cert-pill" id="prev-cert-score">თამაშის ქულა: 0</span>
+                </div>
+
+                <div class="cert-footer">
+                  <div class="cert-meta-col">
+                    <div class="cert-sig-line" id="prev-cert-school">—</div>
+                    <span class="cert-meta-label">სკოლა / კლასი</span>
+                  </div>
+                  <div class="cert-meta-col">
+                    <div class="cert-sig-line" id="prev-cert-date">—</div>
+                    <span class="cert-meta-label">თარიღი</span>
+                  </div>
+                  <div class="cert-meta-col">
+                    <div class="cert-sig-line" id="prev-cert-teacher">—</div>
+                    <span class="cert-meta-label">მასწავლებლის ხელმოწერა</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="cert-actions">
+              <button id="btn-cert-png" class="btn-success" style="padding:10px 18px;font-size:0.94rem;">💾 PNG-ად ჩამოტვირთვა</button>
+              <button id="btn-cert-print" class="btn-primary" style="padding:10px 18px;font-size:0.94rem;">🖨️ ბეჭდვა / PDF</button>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <!-- TAB 7: Deepfake Forensic Lab -->
+    <div id="panel-deepfake" class="tab-panel">
+      <article class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="step-badge" style="background:#0f172a;">🎭</span> დისფეიკის ლაბორატორია (Deepfake Forensics)</div>
+          <button id="btn-df-reset" class="btn-danger">პროგრესის განულება</button>
+        </div>
+        <div class="card-desc">
+          შეამოწმეთ 5 სასკოლო სცენარი 4 ფორენზიკული ლინზით, აღმოაჩინეთ გენერაციის კვალი და დაადგინეთ, ავთენტურია მედია თუ დისფეიკი.
+        </div>
+
+        <div class="df-hero-grid">
+          <div class="df-stat-card">
+            <span class="df-stat-label">🕵️ ამოცნობის სიზუსტე</span>
+            <span class="df-stat-val" id="df-accuracy-val">0% (0/5)</span>
+          </div>
+          <div class="df-stat-card">
+            <span class="df-stat-label">🔬 გამოყენებული ლინზები</span>
+            <span class="df-stat-val" id="df-lenses-val">0 / 4</span>
+          </div>
+          <div class="df-stat-card">
+            <span class="df-stat-label">📝 მზაობის ქვიზი</span>
+            <span class="df-stat-val" id="df-quiz-val">0 / 3</span>
+          </div>
+          <div class="df-stat-card">
+            <span class="df-stat-label">🏅 დისფეიკ-ქულა</span>
+            <span class="df-stat-val" id="df-score-val">0</span>
+          </div>
+        </div>
+
+        <!-- Offline Image Upload & Forensic Inspection Lab -->
+        <div class="df-upload-card" id="df-upload-lab">
+          <div class="card-header" style="padding-bottom:8px;">
+            <div class="card-title">📤 სურათის ატვირთვა და ანალიზი (100% ოფლაინ)</div>
+            <div class="btn-group">
+              <button id="btn-df-sample" class="btn-purple">🧪 სატესტო სინთეტიკური ნიმუში</button>
+              <button id="btn-df-clear-img" class="btn-danger">🧹 სანიმუშო სურათის გასუფთავება</button>
+              <button id="btn-df-mark-check" class="btn-success">✓ ჩეკლისტში მონიშვნა</button>
+            </div>
+          </div>
+
+          <div id="df-dropzone" class="df-dropzone">
+            <div style="font-size:1rem;font-weight:800;color:#0f172a;">
+              გადმოათრიეთ სურათი აქ ან აირჩიეთ კომპიუტერიდან
+            </div>
+            <div class="btn-group">
+              <label class="btn-primary" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:9px;cursor:pointer;font-size:0.85rem;font-weight:700;">
+                📁 სურათის არჩევა
+                <input type="file" id="df-file-input" accept="image/*" style="display:none;" />
+              </label>
+              <button id="btn-df-zoom-out">🔍 −</button>
+              <button id="btn-df-zoom-in">🔍 +</button>
+              <button id="btn-df-zoom-reset">100%</button>
+              <button id="btn-df-loupe">🔦 ლუპა: გამორთული</button>
+            </div>
+            <div id="df-upload-status" class="df-upload-meta">
+              ფაილი არ არის არჩეული — შეგიძლიათ ატვირთოთ ნებისმიერი სურათი ან გაუშვათ „სატესტო სინთეტიკური ნიმუში“.
+            </div>
+          </div>
+
+          <div class="df-lab-grid">
+            <div class="df-canvas-panel">
+              <div class="df-canvas-head">
+                <span>1. ორიგინალი სურათი (Zoom / Pan / ლუპა)</span>
+                <span id="df-zoom-label" class="pill">100%</span>
+              </div>
+              <div class="df-canvas-box" id="df-orig-box">
+                <canvas id="df-orig-canvas" width="440" height="330"></canvas>
+                <canvas id="df-loupe-canvas" width="118" height="118" class="df-loupe-lens"></canvas>
+              </div>
+            </div>
+
+            <div class="df-canvas-panel">
+              <div class="df-canvas-head">
+                <span>2. ELA მიახლოება (JPEG ~0.82 სხვაობა)</span>
+                <span class="pill">გაძლიერებული</span>
+              </div>
+              <div class="df-canvas-box">
+                <canvas id="df-ela-canvas" width="440" height="330"></canvas>
+              </div>
+            </div>
+
+            <div class="df-canvas-panel">
+              <div class="df-canvas-head">
+                <span>3. კიდეებისა და საზღვრის ანომალია (Sobel)</span>
+                <span class="pill">გრადიენტი</span>
+              </div>
+              <div class="df-canvas-box">
+                <canvas id="df-edge-canvas" width="440" height="330"></canvas>
+              </div>
+            </div>
+
+            <div class="df-canvas-panel">
+              <div class="df-canvas-head">
+                <span>4. სიხშირისა და ხმაურის ერთგვაროვნება</span>
+                <span id="df-noise-badge" class="pill">ლოდინი</span>
+              </div>
+              <div class="df-noise-panel" style="height:100%;align-content:center;">
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                  <div style="display:flex;justify-content:space-between;font-size:0.86rem;font-weight:800;">
+                    <span>საეჭვო სიგნალის ინდექსი</span>
+                    <span id="df-suspicion-val">0%</span>
+                  </div>
+                  <div class="df-meter-track">
+                    <div id="df-suspicion-fill" class="df-meter-fill"></div>
+                  </div>
+                  <div id="df-noise-metrics" style="font-size:0.82rem;color:var(--muted);">
+                    ცენტრალური უბნის ხმაური: — | კიდის ხმაური: — | ELA საშუალო: —
+                  </div>
+                </div>
+                <div id="df-upload-feedback" style="font-size:0.84rem;font-weight:700;color:#1e3a8a;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="df-disclaimer">
+            <strong>⚠️ საგანმანათლებლო გაფრთხილება:</strong> ბრაუზერში შესრულებული პიქსელური ანალიზი (ELA, Sobel გრადიენტი და ხმაურის შედარება) არის მხოლოდ სასწავლო ევრისტიკა და <strong>არ წარმოადგენს დისფეიკის საბოლოო ან სერტიფიცირებულ დეტექტორს</strong>. შეკუმშვამ, ფილტრებმა ან სოციალური ქსელის გადაკოდირებამ შეიძლება გამოიწვიოს ცრუ განგაში ან გამოტოვოს მანიპულაცია.
+          </div>
+        </div>
+
+        <div class="df-layout">
+          <div id="df-case-list" class="df-case-list" aria-label="სცენარების სია"></div>
+
+          <div class="df-stage-card">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;">
+              <div>
+                <h3 id="df-case-title" style="font-size:1.12rem;font-weight:850;"></h3>
+                <div id="df-case-meta" style="font-size:0.84rem;color:var(--muted);"></div>
+              </div>
+              <span id="df-case-badge" class="pill">სტატუსი: შეუმოწმებელი</span>
+            </div>
+
+            <div class="df-lens-bar" id="df-lens-bar">
+              <button data-lens="edge" class="df-lens-btn active-lens">✂️ კიდეები / საზღვრები</button>
+              <button data-lens="lighting" class="df-lens-btn">💡 განათება და ჩრდილი</button>
+              <button data-lens="blink" class="df-lens-btn">👁️ ხამხამი / მიმიკა</button>
+              <button data-lens="freq" class="df-lens-btn">📡 სიხშირე / ხმაური</button>
+            </div>
+
+            <div class="df-visual-split">
+              <div class="df-canvas-frame">
+                <svg id="df-scene-svg" viewBox="0 0 440 250" role="img" aria-label="ფორენზიკული სცენის ვიზუალიზაცია"></svg>
+                <div id="df-audio-bar" style="width:100%;font-size:0.78rem;color:#cbd5e1;text-align:center;"></div>
+              </div>
+
+              <div class="df-clue-box">
+                <div style="font-weight:800;font-size:0.92rem;">🔍 ლინზის ანალიზი</div>
+                <p id="df-lens-text" style="font-size:0.88rem;color:#1e293b;"></p>
+                <div style="font-size:0.78rem;font-weight:700;color:var(--muted);">ანომალიის ინდექსი: <span id="df-anomaly-pct">0%</span></div>
+                <div class="df-clue-meter"><div id="df-anomaly-fill" class="df-clue-fill"></div></div>
+                <div id="df-reveal-note" style="display:none;background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:8px 10px;font-size:0.83rem;color:#1e3a8a;"></div>
+              </div>
+            </div>
+
+            <div class="df-verdict-row">
+              <div class="btn-group">
+                <button id="btn-df-real" class="btn-success">✅ ავთენტურია (Real)</button>
+                <button id="btn-df-fake" class="btn-danger">🎭 დისფეიკია (Deepfake)</button>
+                <button id="btn-df-next">შემდეგი სცენარი →</button>
+              </div>
+              <div id="df-feedback" class="df-feedback"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CNN & Deepfake Connection Visualizer -->
+        <div class="card" style="background:var(--card-sub);margin-bottom:16px;">
+          <div class="card-header">
+            <div class="card-title">🧠 CNN-ისა და დისფეიკის კავშირი: საზღვრის გრადიენტის დეტექტორი</div>
+            <label class="toggle-item">
+              <span>სიმულაციის რეჟიმი:</span>
+              <select id="df-cnn-mode">
+                <option value="swap" selected>Face-Swap ნაკერი (Gan/Diffusion)</option>
+                <option value="real">ავთენტური კადრი</option>
+                <option value="upsample">ზედმეტი Upsampling ხმაური</option>
+              </select>
+            </label>
+          </div>
+          <p style="font-size:0.88rem;color:var(--muted);">
+            GAN და Diffusion გენერატორები ხშირად ტოვებენ მიკროსკოპულ „ნაკერს“ ნიკაპის/სახის საზღვარზე ან ჭადრაკისებრ სიხშირულ ხმაურს. ქვემოთ CNN-ის 1D/2D გრადიენტური რუკა აჩვენებს ამ გადასვლის სიძლიერეს.
+          </p>
+          <div id="df-gradient-grid" class="df-gradient-grid" aria-label="საზღვრის გრადიენტის რუკა"></div>
+          <div id="df-gradient-summary" style="text-align:center;font-size:0.84rem;font-weight:700;color:#0f172a;"></div>
+        </div>
+
+        <!-- Quiz & Media Literacy Checklist -->
+        <div class="df-bottom-grid">
+          <div class="card" style="background:var(--card-sub);">
+            <div class="card-header">
+              <div class="card-title">📝 მზაობის მინი-ქვიზი (3 კითხვა)</div>
+            </div>
+            <div id="df-quiz-container" class="checklist"></div>
+          </div>
+
+          <div class="card" style="background:var(--card-sub);">
+            <div class="card-header">
+              <div class="card-title">🛡️ მედიაწიგნიერებისა და ეთიკის ჩეკლისტი</div>
+            </div>
+            <div class="checklist" id="df-ethics-list">
+              <label class="check-item">
+                <input type="checkbox" data-df-check="verify" />
+                <span><strong>წყაროს გადამოწმება:</strong> მოვძებნო პირველწყარო ან ოფიციალური არხი გაზიარებამდე.</span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" data-df-check="c2pa" />
+                <span><strong>წარმომავლობა (C2PA):</strong> შევამოწმო მეტამონაცემები / ციფრული ხელმოწერა და AI ნიშნები.</span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" data-df-check="consent" />
+                <span><strong>ეთიკა და თანხმობა:</strong> არ შევქმნა და არ გავავრცელო სხვისი სახის/ხმის დისფეიკი ნებართვის გარეშე.</span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" data-df-check="image_lab" />
+                <span><strong>სურათის ფორენზიკული შემოწმება:</strong> გავაანალიზე ატვირთული ან სატესტო სურათი ELA და Sobel ლინზებით.</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const N = 14;
+
+      const CLASSES = [
+        { key: "cat", label: "🐱 კატა", short: "კატა", cls: "fill-cat", color: "#ef4444" },
+        { key: "dog", label: "🐶 ძაღლი", short: "ძაღლი", cls: "fill-dog", color: "#3b82f6" },
+        { key: "bird", label: "🐦 ჩიტი", short: "ჩიტი", cls: "fill-bird", color: "#10b981" },
+        { key: "shield", label: "🛡️ ხმალ-ფარი", short: "ხმალ-ფარი", cls: "fill-shield", color: "#8b5cf6" },
+        { key: "book", label: "📖 წიგნი", short: "წიგნი", cls: "fill-book", color: "#f59e0b" }
+      ];
+
+      // 14x14 binary presets
+      const PRESETS = {
+        cat: [
+          "00100000000100",
+          "00110000001100",
+          "00111000011100",
+          "00101111110100",
+          "00100000000100",
+          "01001100110010",
+          "01001100110010",
+          "01000000000010",
+          "01000011000010",
+          "10001000010001",
+          "01000111100010",
+          "00100000000100",
+          "00011111111000",
+          "00000000000000"
+        ],
+        dog: [
+          "00000000000000",
+          "00111111111100",
+          "01100000000110",
+          "11000000000011",
+          "11001100110011",
+          "11001100110011",
+          "10000000000001",
+          "10000111100001",
+          "01001111110010",
+          "01001000010010",
+          "00100111100100",
+          "00010011001000",
+          "00001111110000",
+          "00000000000000"
+        ],
+        bird: [
+          "00000000000000",
+          "00000111100000",
+          "00001000010000",
+          "00010010001000",
+          "00010000001110",
+          "00010000001100",
+          "00001000010000",
+          "00111111111000",
+          "01100000001100",
+          "11001111000110",
+          "01100000001000",
+          "00011111110000",
+          "00001000100000",
+          "00011101110000"
+        ],
+        shield: [
+          "00000011000000",
+          "00111111111100",
+          "01100011000110",
+          "01000011000010",
+          "01001111110010",
+          "01001111110010",
+          "01000011000010",
+          "01000011000010",
+          "00100011000100",
+          "00100011000100",
+          "00010011001000",
+          "00001011010000",
+          "00000111100000",
+          "00000011000000"
+        ],
+        book: [
+          "00000000000000",
+          "01111100111110",
+          "01000111100010",
+          "01011100111010",
+          "01000100100010",
+          "01011100111010",
+          "01000100100010",
+          "01011100111010",
+          "01000100100010",
+          "01000100100010",
+          "01111111111110",
+          "00000111100000",
+          "00000000000000",
+          "00000000000000"
+        ]
+      };
+
+      const KERNELS = {
+        edge: {
+          name: "კიდეები (Edge)",
+          matrix: [[-1, -1, -1], [-1, 8, -1], [-1, -1, -1]]
+        },
+        vertical: {
+          name: "ვერტიკალური",
+          matrix: [[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]]
+        },
+        horizontal: {
+          name: "ჰორიზონტალური",
+          matrix: [[-1, -2, -1], [0, 0, 0], [1, 2, 1]]
+        },
+        sharpen: {
+          name: "გამკვეთრება (Sharpen)",
+          matrix: [[0, -1, 0], [-1, 5, -1], [0, -1, 0]]
+        }
+      };
+
+      // State
+      let inputGrid = Array.from({ length: N }, () => Array(N).fill(0));
+      let noisySet = new Set();
+      let activeKernelKey = "edge";
+      let kernel = KERNELS.edge.matrix.map(r => [...r]);
+      let useReLU = false;
+      let usePadding = false;
+      let stride = 1;
+      let isDrawing = false;
+      let drawValue = 1;
+      let animTimer = null;
+      let animIdx = -1;
+      let currentOutSize = 12;
+      let poolMatrix = [];
+      let poolStepTimer = null;
+      let demoTimers = [];
+
+      // Mini-game state (localStorage)
+      let gameScore = parseInt(localStorage.getItem("cnn_game_score") || "0", 10);
+      let gameStreak = parseInt(localStorage.getItem("cnn_game_streak") || "0", 10);
+      let gameSecretKey = "vertical";
+      let gameAnswered = false;
+
+      // DOM refs
+      const inputGridEl = document.getElementById("input-grid");
+      const kernelGridEl = document.getElementById("kernel-grid");
+      const fmGridEl = document.getElementById("feature-map-grid");
+      const calcInspectorEl = document.getElementById("calc-inspector");
+      const fmStackEl = document.getElementById("fm-stack");
+      const poolInputEl = document.getElementById("pool-input");
+      const poolOutputEl = document.getElementById("pool-output");
+      const fmSizeBadgeEl = document.getElementById("fm-size-badge");
+      const fmDimTitleEl = document.getElementById("fm-dim-title");
+      const outputBarsEl = document.getElementById("output-bars");
+      const whyBoxEl = document.getElementById("why-box");
+
+      // Build Input Grid
+      const inputCells = [];
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          const cell = document.createElement("div");
+          cell.className = "pixel-cell";
+          cell.addEventListener("pointerdown", (e) => {
+            e.preventDefault();
+            isDrawing = true;
+            drawValue = inputGrid[r][c] ? 0 : 1;
+            setPixel(r, c, drawValue);
+            clearPresetActive();
+          });
+          cell.addEventListener("pointerenter", () => {
+            if (isDrawing) {
+              setPixel(r, c, drawValue);
+              clearPresetActive();
+            }
+          });
+          inputGridEl.appendChild(cell);
+          inputCells.push(cell);
+        }
+      }
+      window.addEventListener("pointerup", () => { isDrawing = false; });
+
+      function clearPresetActive() {
+        CLASSES.forEach(cls => {
+          const btn = document.getElementById(`preset-${cls.key}`);
+          if (btn) btn.classList.remove("active");
+        });
+      }
+
+      function clearNoiseHighlights() {
+        noisySet.clear();
+        inputCells.forEach(c => c.classList.remove("noisy"));
+      }
+
+      function setPixel(r, c, val) {
+        inputGrid[r][c] = val;
+        inputCells[r * N + c].style.backgroundColor = val ? "#1e293b" : "#ffffff";
+        recomputeAll();
+      }
+
+      function loadPreset(name) {
+        clearNoiseHighlights();
+        const rows = PRESETS[name];
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            const val = rows[r][c] === "1" ? 1 : 0;
+            inputGrid[r][c] = val;
+            inputCells[r * N + c].style.backgroundColor = val ? "#1e293b" : "#ffffff";
+          }
+        }
+        clearPresetActive();
+        document.getElementById(`preset-${name}`).classList.add("active");
+        recomputeAll();
+        setupNewGameRound(true);
+      }
+
+      // Adversarial Noise ("მოატყუე CNN")
+      function applyAdversarialNoise() {
+        clearNoiseHighlights();
+        const flips = 12;
+        let count = 0;
+        let guard = 0;
+        while (count < flips && guard < 200) {
+          guard++;
+          const r = Math.floor(Math.random() * N);
+          const c = Math.floor(Math.random() * N);
+          const key = `${r},${c}`;
+          if (noisySet.has(key)) continue;
+          noisySet.add(key);
+          inputGrid[r][c] = inputGrid[r][c] ? 0 : 1;
+          const cell = inputCells[r * N + c];
+          cell.style.backgroundColor = inputGrid[r][c] ? "#1e293b" : "#ffffff";
+          cell.classList.add("noisy");
+          count++;
+        }
+        recomputeAll(true);
+      }
+
+      // Export PNG using canvas
+      function exportDrawingAsPNG() {
+        const scale = 28;
+        const size = N * scale;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, size, size);
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            ctx.fillStyle = inputGrid[r][c] ? "#0f172a" : "#ffffff";
+            ctx.fillRect(c * scale, r * scale, scale, scale);
+            ctx.strokeStyle = "#e2e8f0";
+            ctx.strokeRect(c * scale, r * scale, scale, scale);
+          }
+        }
+        const link = document.createElement("a");
+        link.download = "cnn-drawing.png";
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+      }
+
+      // Build editable 3x3 Kernel
+      function renderKernel() {
+        kernelGridEl.innerHTML = "";
+        for (let m = 0; m < 3; m++) {
+          for (let n = 0; n < 3; n++) {
+            const inp = document.createElement("input");
+            inp.type = "number";
+            inp.className = "kernel-cell";
+            inp.value = kernel[m][n];
+            colorKernelInput(inp, kernel[m][n]);
+            inp.addEventListener("input", () => {
+              const v = parseFloat(inp.value) || 0;
+              kernel[m][n] = v;
+              colorKernelInput(inp, v);
+              recomputeAll();
+            });
+            kernelGridEl.appendChild(inp);
+          }
+        }
+      }
+
+      function colorKernelInput(el, v) {
+        if (v > 0) el.style.backgroundColor = v >= 4 ? "#b91c1c" : "#ef4444";
+        else if (v < 0) el.style.backgroundColor = v <= -2 ? "#1e40af" : "#3b82f6";
+        else el.style.backgroundColor = "#64748b";
+      }
+
+      function heatmapColor(t) {
+        t = Math.max(0, Math.min(1, t));
+        const stops = [
+          { t: 0.0,  c: [8, 48, 107] },
+          { t: 0.35, c: [6, 182, 212] },
+          { t: 0.65, c: [250, 204, 21] },
+          { t: 0.85, c: [249, 115, 22] },
+          { t: 1.0,  c: [220, 38, 38] }
+        ];
+        for (let i = 0; i < stops.length - 1; i++) {
+          const a = stops[i], b = stops[i + 1];
+          if (t >= a.t && t <= b.t) {
+            const f = (t - a.t) / (b.t - a.t);
+            return `rgb(${Math.round(a.c[0] + (b.c[0] - a.c[0]) * f)},${Math.round(a.c[1] + (b.c[1] - a.c[1]) * f)},${Math.round(a.c[2] + (b.c[2] - a.c[2]) * f)})`;
+          }
+        }
+        return "rgb(220,38,38)";
+      }
+
+      // General Convolution with Padding, Stride, ReLU
+      function computeFeatureMap(img, k, pad, st, relu) {
+        const P = pad ? 1 : 0;
+        const paddedSize = N + 2 * P;
+        const outSize = Math.floor((paddedSize - 3) / st) + 1;
+        const res = Array.from({ length: outSize }, () => Array(outSize).fill(0));
+        let minV = Infinity, maxV = -Infinity;
+
+        for (let oi = 0; oi < outSize; oi++) {
+          for (let oj = 0; oj < outSize; oj++) {
+            const i = oi * st - P;
+            const j = oj * st - P;
+            let sum = 0;
+            for (let m = 0; m < 3; m++) {
+              for (let n = 0; n < 3; n++) {
+                const rr = i + m;
+                const cc = j + n;
+                const pix = (rr >= 0 && rr < N && cc >= 0 && cc < N) ? img[rr][cc] : 0;
+                sum += pix * k[m][n];
+              }
+            }
+            if (relu && sum < 0) sum = 0;
+            res[oi][oj] = sum;
+            if (sum < minV) minV = sum;
+            if (sum > maxV) maxV = sum;
+          }
+        }
+        return { res, outSize, minV, maxV };
+      }
+
+      let fmCells = [];
+      function renderFeatureMap() {
+        const { res, outSize, minV, maxV } = computeFeatureMap(inputGrid, kernel, usePadding, stride, useReLU);
+        currentOutSize = outSize;
+        fmSizeBadgeEl.textContent = `ზომა: ${outSize}×${outSize}`;
+        fmDimTitleEl.textContent = `${outSize}×${outSize}`;
+
+        fmGridEl.style.gridTemplateColumns = `repeat(${outSize}, 1fr)`;
+        fmGridEl.innerHTML = "";
+        fmCells = [];
+        const span = maxV - minV || 1;
+
+        for (let oi = 0; oi < outSize; oi++) {
+          for (let oj = 0; oj < outSize; oj++) {
+            const cell = document.createElement("div");
+            cell.className = "fm-cell";
+            cell.style.backgroundColor = heatmapColor((res[oi][oj] - minV) / span);
+            cell.addEventListener("mouseenter", () => inspectCell(oi, oj));
+            cell.addEventListener("click", () => inspectCell(oi, oj));
+            fmGridEl.appendChild(cell);
+            fmCells.push(cell);
+          }
+        }
+      }
+
+      function highlightWindow(oi, oj) {
+        inputCells.forEach(c => c.classList.remove("in-window"));
+        fmCells.forEach(c => c.classList.remove("active-cell"));
+        if (oi < 0 || oj < 0) return;
+
+        const P = usePadding ? 1 : 0;
+        const i = oi * stride - P;
+        const j = oj * stride - P;
+        for (let m = 0; m < 3; m++) {
+          for (let n = 0; n < 3; n++) {
+            const rr = i + m;
+            const cc = j + n;
+            if (rr >= 0 && rr < N && cc >= 0 && cc < N) {
+              inputCells[rr * N + cc].classList.add("in-window");
+            }
+          }
+        }
+        const fmIdx = oi * currentOutSize + oj;
+        if (fmCells[fmIdx]) fmCells[fmIdx].classList.add("active-cell");
+      }
+
+      function inspectCell(oi, oj) {
+        highlightWindow(oi, oj);
+        const P = usePadding ? 1 : 0;
+        const i = oi * stride - P;
+        const j = oj * stride - P;
+        let terms = [];
+        let sum = 0;
+        for (let m = 0; m < 3; m++) {
+          for (let n = 0; n < 3; n++) {
+            const rr = i + m;
+            const cc = j + n;
+            const pix = (rr >= 0 && rr < N && cc >= 0 && cc < N) ? inputGrid[rr][cc] : 0;
+            const w = kernel[m][n];
+            if (pix !== 0 && w !== 0) terms.push(`${pix}×(${w})`);
+            sum += pix * w;
+          }
+        }
+        const finalVal = (useReLU && sum < 0) ? 0 : sum;
+        const reluNote = (useReLU && sum < 0) ? ` → ReLU(${sum}) = 0` : "";
+        const expr = terms.length ? terms.join(" + ") : "0";
+        calcInspectorEl.innerHTML = `<strong>S(${oi}, ${oj})</strong> = ${expr} = <strong>${finalVal}</strong>${reluNote}`;
+      }
+
+      function renderMiniFeatureMaps() {
+        fmStackEl.innerHTML = "";
+        Object.keys(KERNELS).forEach(key => {
+          const item = KERNELS[key];
+          const card = document.createElement("div");
+          card.className = "mini-fm-card";
+          if (key === activeKernelKey) card.style.borderColor = "#1d4ed8";
+          card.addEventListener("click", () => selectKernel(key));
+
+          const { res, outSize, minV, maxV } = computeFeatureMap(inputGrid, item.matrix, usePadding, stride, useReLU);
+          const span = maxV - minV || 1;
+          const grid = document.createElement("div");
+          grid.className = "mini-fm-grid";
+          grid.style.gridTemplateColumns = `repeat(${outSize}, 1fr)`;
+
+          for (let oi = 0; oi < outSize; oi++) {
+            for (let oj = 0; oj < outSize; oj++) {
+              const px = document.createElement("div");
+              px.style.backgroundColor = heatmapColor((res[oi][oj] - minV) / span);
+              grid.appendChild(px);
+            }
+          }
+
+          const title = document.createElement("div");
+          title.className = "mini-fm-title";
+          title.textContent = item.name;
+          card.appendChild(grid);
+          card.appendChild(title);
+          fmStackEl.appendChild(card);
+        });
+      }
+
+      function selectKernel(key) {
+        activeKernelKey = key;
+        kernel = KERNELS[key].matrix.map(r => [...r]);
+        document.querySelectorAll("#kernel-buttons button").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.kernel === key);
+        });
+        renderKernel();
+        recomputeAll();
+      }
+
+      function stepConvolution() {
+        const total = currentOutSize * currentOutSize;
+        if (total <= 0) return;
+        animIdx = (animIdx + 1) % total;
+        inspectCell(Math.floor(animIdx / currentOutSize), animIdx % currentOutSize);
+      }
+
+      function startAnimation() {
+        stopAnimation();
+        animTimer = setInterval(stepConvolution, 120);
+      }
+
+      function stopAnimation() {
+        if (animTimer) { clearInterval(animTimer); animTimer = null; }
+      }
+
+      // Max Pooling 4x4 -> 2x2
+      function generatePoolMatrix() {
+        if (poolStepTimer) { clearInterval(poolStepTimer); poolStepTimer = null; }
+        poolMatrix = Array.from({ length: 4 }, () =>
+          Array.from({ length: 4 }, () => Math.floor(Math.random() * 10))
+        );
+        renderPoolInput();
+        renderPoolOutput(true);
+      }
+
+      function quadrantClass(r, c) {
+        if (r < 2 && c < 2) return "q0";
+        if (r < 2 && c >= 2) return "q1";
+        if (r >= 2 && c < 2) return "q2";
+        return "q3";
+      }
+
+      function renderPoolInput() {
+        poolInputEl.innerHTML = "";
+        for (let r = 0; r < 4; r++) {
+          for (let c = 0; c < 4; c++) {
+            const cell = document.createElement("div");
+            cell.className = `pool-cell ${quadrantClass(r, c)}`;
+            cell.id = `pool-in-${r}-${c}`;
+            cell.textContent = poolMatrix[r][c];
+            poolInputEl.appendChild(cell);
+          }
+        }
+      }
+
+      function renderPoolOutput(reset) {
+        if (reset) {
+          poolOutputEl.innerHTML = "";
+          for (let q = 0; q < 4; q++) {
+            const out = document.createElement("div");
+            out.className = "pool-out-cell";
+            out.id = `pool-out-${q}`;
+            out.textContent = "?";
+            poolOutputEl.appendChild(out);
+          }
+        }
+      }
+
+      function runMaxPooling() {
+        if (poolStepTimer) clearInterval(poolStepTimer);
+        document.querySelectorAll(".pool-cell").forEach(el => el.classList.remove("is-max"));
+        renderPoolOutput(true);
+
+        const quadrants = [
+          { r0: 0, c0: 0, cls: "q0" },
+          { r0: 0, c0: 2, cls: "q1" },
+          { r0: 2, c0: 0, cls: "q2" },
+          { r0: 2, c0: 2, cls: "q3" }
+        ];
+        let qIdx = 0;
+        const step = () => {
+          if (qIdx >= 4) { clearInterval(poolStepTimer); poolStepTimer = null; return; }
+          const { r0, c0, cls } = quadrants[qIdx];
+          let maxVal = -Infinity, maxR = r0, maxC = c0;
+          for (let dr = 0; dr < 2; dr++) {
+            for (let dc = 0; dc < 2; dc++) {
+              const v = poolMatrix[r0 + dr][c0 + dc];
+              if (v > maxVal) { maxVal = v; maxR = r0 + dr; maxC = c0 + dc; }
+            }
+          }
+          document.getElementById(`pool-in-${maxR}-${maxC}`)?.classList.add("is-max");
+          const outEl = document.getElementById(`pool-out-${qIdx}`);
+          if (outEl) {
+            outEl.textContent = maxVal;
+            outEl.className = `pool-out-cell filled ${cls}`;
+          }
+          qIdx++;
+        };
+        step();
+        poolStepTimer = setInterval(step, 420);
+      }
+
+      // Build Output Bars
+      function buildOutputBars() {
+        outputBarsEl.innerHTML = CLASSES.map(c => `
+          <div class="prob-row">
+            <div class="prob-label">
+              <span>${c.label}</span>
+              <span id="prob-text-${c.key}">0%</span>
+            </div>
+            <div class="prob-track">
+              <div id="prob-bar-${c.key}" class="prob-fill ${c.cls}" style="width:0%"></div>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      function buildNeuralNetworkSVG() {
+        const svg = document.getElementById("nn-svg");
+        const layers = [
+          { count: 8, x: 65, label: "შეყვანა" },
+          { count: 6, x: 230, label: "დამალული 1" },
+          { count: 5, x: 385, label: "დამალული 2" },
+          { count: 5, x: 515, label: "შედეგი" }
+        ];
+        const coords = layers.map(layer => {
+          const pts = [];
+          const spacing = 180 / (layer.count + 1);
+          for (let i = 0; i < layer.count; i++) pts.push({ x: layer.x, y: 12 + spacing * (i + 1) });
+          return pts;
+        });
+
+        let html = "";
+        for (let l = 0; l < coords.length - 1; l++) {
+          coords[l].forEach((a, i) => {
+            coords[l + 1].forEach((b, j) => {
+              const delay = ((i + j + l) * 0.12).toFixed(2);
+              const color = l === coords.length - 2 ? CLASSES[j].color : "#60a5fa";
+              html += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"
+                stroke="${color}" stroke-width="1.2" class="signal-active" style="animation-delay:${delay}s" />`;
+            });
+          });
+        }
+        coords.forEach((pts, l) => {
+          pts.forEach((p, i) => {
+            const fill = l === coords.length - 1 ? CLASSES[i].color : (l === 0 ? "#334155" : "#1d4ed8");
+            html += `<circle cx="${p.x}" cy="${p.y}" r="${l === coords.length - 1 ? 10 : 7.5}"
+              fill="${fill}" stroke="#ffffff" stroke-width="2" />`;
+            if (l === coords.length - 1) {
+              html += `<text x="${p.x + 16}" y="${p.y + 4}" font-size="10.5" font-weight="700" fill="#0f172a">${CLASSES[i].short}</text>`;
+            }
+          });
+          html += `<text x="${layers[l].x}" y="212" font-size="10.5" font-weight="700" fill="#475569" text-anchor="middle">${layers[l].label}</text>`;
+        });
+        svg.innerHTML = html;
+      }
+
+      function updatePredictions(triggeredByNoise = false) {
+        let activePixels = 0;
+        for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) activePixels += inputGrid[r][c];
+
+        if (activePixels === 0) {
+          CLASSES.forEach(c => {
+            document.getElementById(`prob-text-${c.key}`).textContent = "20%";
+            document.getElementById(`prob-bar-${c.key}`).style.width = "20%";
+          });
+          whyBoxEl.style.display = "block";
+          whyBoxEl.innerHTML = "<strong>რატომ შეცდა?</strong> ბადე ცარიელია — ქსელი ვერ ხედავს ვერცერთ კონტურს, ამიტომ ყველა კლასს თანაბარ შანსს (20%) აძლევს.";
+          return;
+        }
+
+        const scores = CLASSES.map(cls => {
+          const target = PRESETS[cls.key];
+          let match = 0;
+          for (let r = 0; r < N; r++) {
+            for (let c = 0; c < N; c++) {
+              if (inputGrid[r][c] === (target[r][c] === "1" ? 1 : 0)) match++;
+            }
+          }
+          return match / (N * N);
+        });
+
+        const exps = scores.map(s => Math.exp(s * 15));
+        const sumExp = exps.reduce((a, b) => a + b, 0);
+        const pct = exps.map(e => Math.round((e / sumExp) * 100));
+        const diff = 100 - pct.reduce((a, b) => a + b, 0);
+        pct[0] += diff;
+
+        let maxIdx = 0;
+        CLASSES.forEach((c, idx) => {
+          document.getElementById(`prob-text-${c.key}`).textContent = `${pct[idx]}%`;
+          document.getElementById(`prob-bar-${c.key}`).style.width = `${pct[idx]}%`;
+          if (pct[idx] > pct[maxIdx]) maxIdx = idx;
+        });
+
+        const topPct = pct[maxIdx];
+        if (triggeredByNoise || noisySet.size > 0) {
+          whyBoxEl.style.display = "block";
+          whyBoxEl.innerHTML = `<strong>რატომ შეიცვალა პროგნოზი?</strong> დამატებულმა ${noisySet.size} ხმაურის წერტილმა შეცვალა ლოკალური კიდეები კონვოლუციის რუკაზე, რის გამოც ქსელის თავდაჯერებულობა <strong>${topPct}%</strong>-მდე შეიცვალა.`;
+        } else if (topPct < 60) {
+          whyBoxEl.style.display = "block";
+          whyBoxEl.innerHTML = `<strong>რატომ შეცდა / დაბალი თავდაჯერებულობა (${topPct}%)?</strong> ნახატის კონტური ნაწილობრივ ემთხვევა რამდენიმე შაბლონს ერთდროულად — ქსელს დამატებითი მკაფიო ნიშნები სჭირდება.`;
+        } else {
+          whyBoxEl.style.display = "none";
+        }
+      }
+
+      // Mini-game: Guess the Filter
+      function updateGameStatsUI() {
+        document.getElementById("game-score").textContent = `ქულა: ${gameScore}`;
+        document.getElementById("game-streak").textContent = `სერია: ${gameStreak} 🔥`;
+      }
+
+      function setupNewGameRound(silent = false) {
+        const keys = Object.keys(KERNELS);
+        if (!silent) {
+          const others = keys.filter(k => k !== gameSecretKey);
+          gameSecretKey = others[Math.floor(Math.random() * others.length)];
+        }
+        gameAnswered = false;
+        const { res, outSize, minV, maxV } = computeFeatureMap(inputGrid, KERNELS[gameSecretKey].matrix, false, 1, false);
+        const span = maxV - minV || 1;
+        const gameGrid = document.getElementById("game-fm-grid");
+        gameGrid.style.gridTemplateColumns = `repeat(${outSize}, 1fr)`;
+        gameGrid.innerHTML = "";
+        for (let i = 0; i < outSize; i++) {
+          for (let j = 0; j < outSize; j++) {
+            const px = document.createElement("div");
+            px.style.backgroundColor = heatmapColor((res[i][j] - minV) / span);
+            gameGrid.appendChild(px);
+          }
+        }
+        document.getElementById("game-feedback").textContent = "";
+      }
+
+      document.querySelectorAll("#game-options button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (gameAnswered) return;
+          gameAnswered = true;
+          const guess = btn.dataset.guess;
+          const fb = document.getElementById("game-feedback");
+          if (guess === gameSecretKey) {
+            gameScore += 10;
+            gameStreak += 1;
+            fb.style.color = "#15803d";
+            fb.textContent = `სწორია! ეს იყო „${KERNELS[gameSecretKey].name}“. +10 ქულა`;
+          } else {
+            gameStreak = 0;
+            fb.style.color = "#b91c1c";
+            fb.textContent = `არასწორია! სწორი პასუხი: „${KERNELS[gameSecretKey].name}“.`;
+          }
+          localStorage.setItem("cnn_game_score", String(gameScore));
+          localStorage.setItem("cnn_game_streak", String(gameStreak));
+          updateGameStatsUI();
+        });
+      });
+
+      document.getElementById("btn-game-next").addEventListener("click", () => setupNewGameRound(false));
+      document.getElementById("btn-game-reset").addEventListener("click", () => {
+        gameScore = 0;
+        gameStreak = 0;
+        localStorage.setItem("cnn_game_score", "0");
+        localStorage.setItem("cnn_game_streak", "0");
+        updateGameStatsUI();
+        setupNewGameRound(false);
+      });
+
+      // 3-minute guided demo (compressed smoothly for live classroom presentation)
+      function stopDemo() {
+        demoTimers.forEach(t => clearTimeout(t));
+        demoTimers = [];
+        stopAnimation();
+        document.getElementById("demo-banner").classList.remove("visible");
+      }
+
+      function startDemo() {
+        switchTab("simulator");
+        stopDemo();
+        const banner = document.getElementById("demo-banner");
+        const text = document.getElementById("demo-text");
+        banner.classList.add("visible");
+
+        text.textContent = "ნაბიჯი 1/5: იტვირთება „ხმალ-ფარი“ (14×14 პიქსელები)...";
+        useReLU = false;
+        document.getElementById("toggle-relu").checked = false;
+        loadPreset("shield");
+
+        demoTimers.push(setTimeout(() => {
+          text.textContent = "ნაბიჯი 2/5: 3×3 ფილტრი სრიალებს სურათზე (კონვოლუცია)...";
+          selectKernel("vertical");
+          startAnimation();
+        }, 2500));
+
+        demoTimers.push(setTimeout(() => {
+          stopAnimation();
+          text.textContent = "ნაბიჯი 3/5: ირთვება ReLU აქტივაცია (უარყოფითი მნიშვნელობები → 0)...";
+          useReLU = true;
+          document.getElementById("toggle-relu").checked = true;
+          recomputeAll();
+        }, 6500));
+
+        demoTimers.push(setTimeout(() => {
+          text.textContent = "ნაბიჯი 4/5: მუშაობს Max Pooling (4×4 → 2×2)...";
+          runMaxPooling();
+        }, 9500));
+
+        demoTimers.push(setTimeout(() => {
+          text.textContent = "ნაბიჯი 5/5: დასრულებულია! შეგიძლიათ თავად გამოსცადოთ „მოატყუე CNN“ ან მინი-თამაში.";
+        }, 12500));
+      }
+
+      function recomputeAll(triggeredByNoise = false) {
+        renderFeatureMap();
+        renderMiniFeatureMaps();
+        updatePredictions(triggeredByNoise);
+      }
+
+      // Wire controls
+      CLASSES.forEach(cls => {
+        document.getElementById(`preset-${cls.key}`).addEventListener("click", () => loadPreset(cls.key));
+      });
+      document.getElementById("btn-clear").addEventListener("click", () => {
+        clearPresetActive();
+        clearNoiseHighlights();
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            inputGrid[r][c] = 0;
+            inputCells[r * N + c].style.backgroundColor = "#ffffff";
+          }
+        }
+        highlightWindow(-1, -1);
+        recomputeAll();
+      });
+      document.getElementById("btn-fool").addEventListener("click", applyAdversarialNoise);
+      document.getElementById("btn-export-png").addEventListener("click", exportDrawingAsPNG);
+
+      document.querySelectorAll("#kernel-buttons button").forEach(btn => {
+        btn.addEventListener("click", () => selectKernel(btn.dataset.kernel));
+      });
+      document.getElementById("toggle-relu").addEventListener("change", (e) => {
+        useReLU = e.target.checked;
+        animIdx = -1;
+        recomputeAll();
+      });
+      document.getElementById("toggle-padding").addEventListener("change", (e) => {
+        usePadding = e.target.checked;
+        animIdx = -1;
+        recomputeAll();
+      });
+      document.getElementById("select-stride").addEventListener("change", (e) => {
+        stride = parseInt(e.target.value, 10) || 1;
+        animIdx = -1;
+        recomputeAll();
+      });
+
+      document.getElementById("btn-play").addEventListener("click", startAnimation);
+      document.getElementById("btn-pause").addEventListener("click", stopAnimation);
+      document.getElementById("btn-step").addEventListener("click", () => { stopAnimation(); stepConvolution(); });
+      document.getElementById("btn-pool-run").addEventListener("click", runMaxPooling);
+      document.getElementById("btn-pool-rand").addEventListener("click", generatePoolMatrix);
+      document.getElementById("btn-demo").addEventListener("click", startDemo);
+      document.getElementById("btn-stop-demo").addEventListener("click", stopDemo);
+
+      // Persist classroom checklist in localStorage
+      const savedChecks = JSON.parse(localStorage.getItem("cnn_classroom_checks") || "{}");
+      document.querySelectorAll(".check-item input").forEach(cb => {
+        const id = cb.dataset.checkId;
+        if (id && savedChecks[id]) {
+          cb.checked = true;
+          cb.parentElement.classList.add("done");
+        }
+        cb.addEventListener("change", () => {
+          cb.parentElement.classList.toggle("done", cb.checked);
+          if (id) {
+            savedChecks[id] = cb.checked;
+            localStorage.setItem("cnn_classroom_checks", JSON.stringify(savedChecks));
+          }
+        });
+      });
+
+      // Navigation tabs
+      function switchTab(tabName) {
+        document.querySelectorAll(".tab-btn").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.tab === tabName);
+        });
+        document.querySelectorAll(".tab-panel").forEach(panel => {
+          panel.classList.toggle("active", panel.id === `panel-${tabName}`);
+        });
+        if (tabName === "certificate") {
+          updateCertificateUI();
+        }
+      }
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      function jumpToSimulatorSection(sectionId, onArrive) {
+        switchTab("simulator");
+        if (onArrive) onArrive();
+        requestAnimationFrame(() => {
+          const el = document.getElementById(sectionId);
+          if (el) {
+            el.scrollIntoView({ behavior: "smooth", block: "center" });
+            el.classList.remove("highlight-pulse");
+            void el.offsetWidth;
+            el.classList.add("highlight-pulse");
+          }
+        });
+      }
+
+      // Structured Mini-Course (5 Lessons + localStorage progress)
+      const LESSONS = [
+        {
+          id: 1,
+          title: "გაკვეთილი 1: როგორ „ხედავს“ კომპიუტერი სურათს?",
+          content: "ადამიანისთვის სურათი ფერები და ფორმებია, ხოლო კომპიუტერისთვის — რიცხვების მატრიცა. შავ-თეთრ (grayscale) გამოსახულებაში თითოეული პიქსელი ინახავს მნიშვნელობას 0-დან (შავი) 255-მდე (თეთრი). ჩვენს სიმულატორში სიმარტივისთვის ვიყენებთ 14×14 ბადეს, სადაც თეთრი = 0 და მუქი = 1.",
+          tip: "სცადეთ ხელით დახატოთ „კატის“ ყურები ან წაშალოთ რამდენიმე წერტილი — ყოველი შეცვლა მყისიერად ცვლის რიცხვით მატრიცას.",
+          actionLabel: "სიმულატორში ნახვა: კატა (14×14)",
+          action: () => jumpToSimulatorSection("sec-input", () => loadPreset("cat")),
+          quiz: {
+            question: "რა არის პიქსელების მატრიცა კომპიუტერისთვის?",
+            options: [
+              { text: "რიცხვების ცხრილი", correct: true },
+              { text: "აუდიო ფაილი", correct: false },
+              { text: "ტექსტური წინადადება", correct: false }
+            ],
+            okMsg: "სწორია! თითოეული პიქსელი კომპიუტერისთვის რიცხვია.",
+            badMsg: "კიდევ სცადეთ — სურათი კომპიუტერში რიცხვების ცხრილად ინახება."
+          }
+        },
+        {
+          id: 2,
+          title: "გაკვეთილი 2: კონვოლუცია და ფილტრები (Kernels)",
+          content: "კონვოლუციისას პატარა 3×3 ფილტრი (ბირთვი/Kernel) ნაბიჯ-ნაბიჯ სრიალებს მთელ სურათზე. თითოეულ პოზიციაზე ფილტრის რიცხვები მრავლდება პიქსელებზე და იკრიბება. სხვადასხვა ფილტრი სხვადასხვა დეტალს ეძებს: ვერტიკალურ ხაზებს, ჰორიზონტალურ კონტურებს ან მკვეთრ კიდეებს.",
+          tip: "სიმულატორში შეგიძლიათ თავად შეცვალოთ 3×3 ბირთვის რიცხვები და მაუსით ნახოთ თითოეული უჯრის ზუსტი გამოთვლა.",
+          actionLabel: "სიმულატორში ნახვა: კონვოლუციის ანიმაცია",
+          action: () => jumpToSimulatorSection("sec-conv", () => {
+            selectKernel("vertical");
+            startAnimation();
+          }),
+          quiz: {
+            question: "რას აკეთებს 3×3 ფილტრი (Kernel) სურათზე სრიალისას?",
+            options: [
+              { text: "სამუდამოდ შლის სურათს", correct: false },
+              { text: "პოულობს კიდეებს, ხაზებსა და კონტურებს", correct: true },
+              { text: "ინტერნეტიდან ტვირთავს ახალ ფოტოს", correct: false }
+            ],
+            okMsg: "სწორია! ფილტრები სურათიდან მნიშვნელოვან ნიშნებს (Features) გამოყოფენ.",
+            badMsg: "არასწორია — კონვოლუცია ეძებს კიდეებს, ხაზებსა და ფორმებს."
+          }
+        },
+        {
+          id: 3,
+          title: "გაკვეთილი 3: ReLU, Padding და Stride",
+          content: "კონვოლუციის შემდეგ გამოიყენება ReLU აქტივაცია, რომელიც ყველა უარყოფით მნიშვნელობას 0-ით ცვლის და ტოვებს მხოლოდ ძლიერ სიგნალებს. Zero Padding სურათის გარშემო ამატებს 0-ების ჩარჩოს, რათა ზომა არ შემცირდეს, ხოლო Stride = 2 ნიშნავს, რომ ფილტრი 2 პიქსელის ნაბიჯით მოძრაობს და შედეგის ზომა მცირდება.",
+          tip: "დააკვირდით Feature Map-ის ზომის ბეიჯს: Stride=1-ით 12×12-ია, ხოლო Stride=2-ით ბევრად პატარა ხდება.",
+          actionLabel: "სიმულატორში ნახვა: ReLU / Padding / Stride",
+          action: () => jumpToSimulatorSection("sec-toggles", () => {
+            useReLU = true;
+            document.getElementById("toggle-relu").checked = true;
+            recomputeAll();
+          }),
+          quiz: {
+            question: "რას აკეთებს ReLU ფუნქცია უარყოფით მნიშვნელობებთან?",
+            options: [
+              { text: "ზრდის მათ 100-მდე", correct: false },
+              { text: "ცვლის მათ 0-ით", correct: true },
+              { text: "აქცევს ფერად პიქსელად", correct: false }
+            ],
+            okMsg: "სწორია! ReLU(x) = max(0, x) — უარყოფითი რიცხვები 0 ხდება.",
+            badMsg: "არასწორია — ReLU უარყოფით მნიშვნელობებს 0-მდე ანულებს."
+          }
+        },
+        {
+          id: 4,
+          title: "გაკვეთილი 4: Max Pooling (განზომილების შემცირება)",
+          content: "Max Pooling ყოფს მახასიათებლების რუკას პატარა 2×2 კვადრატებად და თითოეულიდან ტოვებს მხოლოდ ყველაზე დიდ (ძლიერ) რიცხვს. ეს მნიშვნელოვნად ამცირებს მონაცემების ზომას, აჩქარებს ქსელს და ეხმარება AI-ს, ობიექტი მაშინაც იცნოს, თუ ის ოდნავ გადაწეულია.",
+          tip: "დააჭირეთ „გაშვება“ ღილაკს და ნახეთ, როგორ ირჩევა თითოეული ფერადი კვადრანტიდან მაქსიმუმი.",
+          actionLabel: "სიმულატორში ნახვა: Max Pooling",
+          action: () => jumpToSimulatorSection("sec-pooling", () => runMaxPooling()),
+          quiz: {
+            question: "2×2 კვადრატში [2, 9, 4, 1] რომელ რიცხვს აირჩევს Max Pooling?",
+            options: [
+              { text: "1", correct: false },
+              { text: "4", correct: false },
+              { text: "9", correct: true }
+            ],
+            okMsg: "სწორია! Max Pooling ყოველთვის ირჩევს უდიდეს რიცხვს — 9-ს.",
+            badMsg: "კიდევ სცადეთ — Max Pooling ირჩევს ყველაზე დიდ მნიშვნელობას."
+          }
+        },
+        {
+          id: 5,
+          title: "გაკვეთილი 5: კლასიფიკაცია, შეცდომები და AI ეთიკა",
+          content: "ბოლოს ყველა ნიშანი გადაეცემა სრულად დაკავშირებულ (Fully Connected) ფენას, რომელიც თითოეულ კატეგორიას ალბათობას ანიჭებს. მაგრამ AI-ს შეცდომებიც მოსდის: თუ სურათს რამდენიმე ხმაურის წერტილს დავამატებთ (ადვერსარიალური შეტევა), ქსელი შეიძლება თავდაჯერებულად შეცდეს. ამიტომ მნიშვნელოვან სფეროებში (მედიცინა, ტრანსპორტი) ადამიანის კონტროლი აუცილებელია.",
+          tip: "სცადეთ „მოატყუე CNN“ ღილაკი და წაიკითხეთ „რატომ შეიცვალა პროგნოზი?“ ბლოკი.",
+          actionLabel: "სიმულატორში ნახვა: ქსელი და ხმაური",
+          action: () => jumpToSimulatorSection("sec-nn", () => applyAdversarialNoise()),
+          quiz: {
+            question: "შეიძლება თუ არა AI თავდაჯერებულად (მაღალი %) შეცდეს?",
+            options: [
+              { text: "დიახ, მაგალითად ხმაურის ან არასრული მონაცემების გამო", correct: true },
+              { text: "არა, AI არასდროს ცდება", correct: false }
+            ],
+            okMsg: "სწორია! მაღალი პროცენტი ყოველთვის არ ნიშნავს 100%-იან სისწორეს.",
+            badMsg: "არასწორია — AI-ს შეუძლია მაღალი თავდაჯერებულობით შეცდეს."
+          }
+        }
+      ];
+
+      let completedLessons = JSON.parse(localStorage.getItem("cnn_course_completed") || "[]");
+      let openLessonId = 1;
+
+      function saveCourseProgress() {
+        localStorage.setItem("cnn_course_completed", JSON.stringify(completedLessons));
+      }
+
+      function renderCourse() {
+        const listEl = document.getElementById("lessons-list");
+        const count = completedLessons.length;
+        const pct = Math.round((count / LESSONS.length) * 100);
+        document.getElementById("course-progress-text").textContent = `${count} / ${LESSONS.length} გაკვეთილი დასრულებული`;
+        document.getElementById("course-progress-fill").style.width = `${pct}%`;
+        document.getElementById("certificate-banner").classList.toggle("unlocked", count === LESSONS.length);
+
+        listEl.innerHTML = "";
+        LESSONS.forEach(lesson => {
+          const isDone = completedLessons.includes(lesson.id);
+          const isOpen = openLessonId === lesson.id;
+
+          const card = document.createElement("div");
+          card.className = `lesson-card${isDone ? " completed" : ""}${isOpen ? " open" : ""}`;
+
+          const head = document.createElement("div");
+          head.className = "lesson-head";
+          head.innerHTML = `
+            <div class="lesson-head-left">
+              <span class="lesson-num">${isDone ? "✓" : lesson.id}</span>
+              <span class="lesson-title">${lesson.title}</span>
+            </div>
+            <span class="lesson-status">${isDone ? "გავლილია ✓" : "გასავლელია"}</span>
+          `;
+          head.addEventListener("click", () => {
+            openLessonId = (openLessonId === lesson.id) ? null : lesson.id;
+            renderCourse();
+          });
+
+          const body = document.createElement("div");
+          body.className = "lesson-body";
+          body.innerHTML = `
+            <p style="font-size:0.95rem;color:#1e293b;">${lesson.content}</p>
+            <div class="lesson-tip">💡 <strong>ინტერაქციული რჩევა:</strong> ${lesson.tip}</div>
+          `;
+
+          // Micro-quiz
+          const quizBox = document.createElement("div");
+          quizBox.className = "micro-quiz";
+          quizBox.innerHTML = `<div class="micro-quiz-q">📝 მიკრო-ქვიზი: ${lesson.quiz.question}</div>`;
+          const optGroup = document.createElement("div");
+          optGroup.className = "btn-group";
+          const fb = document.createElement("div");
+          fb.className = "micro-quiz-feedback";
+
+          lesson.quiz.options.forEach(opt => {
+            const btn = document.createElement("button");
+            btn.textContent = opt.text;
+            btn.addEventListener("click", () => {
+              if (opt.correct) {
+                fb.style.color = "#15803d";
+                fb.textContent = `✓ ${lesson.quiz.okMsg}`;
+                if (!completedLessons.includes(lesson.id)) {
+                  completedLessons.push(lesson.id);
+                  saveCourseProgress();
+                  renderCourse();
+                }
+              } else {
+                fb.style.color = "#b91c1c";
+                fb.textContent = `✗ ${lesson.quiz.badMsg}`;
+              }
+            });
+            optGroup.appendChild(btn);
+          });
+          quizBox.appendChild(optGroup);
+          quizBox.appendChild(fb);
+          body.appendChild(quizBox);
+
+          // Action buttons
+          const actions = document.createElement("div");
+          actions.className = "lesson-actions";
+
+          const simBtn = document.createElement("button");
+          simBtn.className = "btn-primary";
+          simBtn.textContent = `↗ ${lesson.actionLabel}`;
+          simBtn.addEventListener("click", lesson.action);
+
+          const doneBtn = document.createElement("button");
+          doneBtn.className = isDone ? "btn-success" : "";
+          doneBtn.textContent = isDone ? "გაკვეთილი გავლილია ✓" : "მონიშნე გავლილად ✓";
+          doneBtn.addEventListener("click", () => {
+            if (isDone) {
+              completedLessons = completedLessons.filter(id => id !== lesson.id);
+            } else {
+              completedLessons.push(lesson.id);
+            }
+            saveCourseProgress();
+            renderCourse();
+          });
+
+          actions.appendChild(simBtn);
+          actions.appendChild(doneBtn);
+          body.appendChild(actions);
+
+          card.appendChild(head);
+          card.appendChild(body);
+          listEl.appendChild(card);
+        });
+      }
+
+      document.getElementById("btn-course-reset").addEventListener("click", () => {
+        completedLessons = [];
+        openLessonId = 1;
+        saveCourseProgress();
+        renderCourse();
+      });
+
+      // Flashcards & Knowledge Tracker (10 core CNN concepts, persisted in localStorage)
+      const FLASHCARDS = [
+        {
+          id: "conv",
+          category: "🔍 ოპერაცია",
+          term: "კონვოლუცია (Convolution)",
+          def: "მათემატიკური ოპერაცია, სადაც ფილტრი სრიალებს გამოსახულებაზე და პოულობს მახასიათებლებს.",
+          example: "ფორმულა: S(i,j) = ΣΣ I(i+m, j+n) · K(m, n)"
+        },
+        {
+          id: "kernel",
+          category: "🧩 მატრიცა",
+          term: "ფილტრი / კერნელი (Filter / Kernel)",
+          def: "პატარა მატრიცა (მაგ. 3×3), რომელიც ეძებს კიდეებს, კუთხეებს ან ტექსტურებს.",
+          example: "მაგალითი: ვერტიკალური ფილტრი გამოკვეთს შენობის ან კატის ყურის გვერდით ხაზებს."
+        },
+        {
+          id: "fmap",
+          category: "🗺️ შედეგი",
+          term: "Feature Map (მახასიათებლების რუკა)",
+          def: "კონვოლუციის შედეგად მიღებული გამოსახულება, სადაც გამოკვეთილია კონკრეტული ფორმები.",
+          example: "მაგალითი: სიმულატორში ფერადი 12×12 რუკა აჩვენებს, სად იპოვა ფილტრმა ყველაზე მკვეთრი კიდეები."
+        },
+        {
+          id: "relu",
+          category: "⚡ აქტივაცია",
+          term: "ReLU (აქტივაციის ფუნქცია)",
+          def: "უარყოფით მნიშვნელობებს აქცევს 0-ად, ხოლო დადებითს უცვლელად ტოვებს.",
+          example: "ფორმულა: ReLU(x) = max(0, x). მაგ: ReLU(-5) = 0, ReLU(7) = 7."
+        },
+        {
+          id: "padding",
+          category: "🖼️ საზღვარი",
+          term: "Padding (Zero Padding)",
+          def: "ნულოვანი ჩარჩოს დამატება გამოსახულების კიდეებზე, რათა ზომა არ შემცირდეს.",
+          example: "მაგალითი: 14×14 სურათზე 1-პიქსელიანი ჩარჩოს დამატებით კონვოლუცია ისევ 14×14 ზომას გვაძლევს."
+        },
+        {
+          id: "stride",
+          category: "👣 ნაბიჯი",
+          term: "Stride (ბიჯი)",
+          def: "რამდენი პიქსელით გადაინაცვლებს ფილტრი ყოველ ნაბიჯზე.",
+          example: "მაგალითი: Stride = 2 ნიშნავს, რომ ფილტრი თითო ნაბიჯზე ერთ უჯრას ტოვებს და რუკა პატარავდება."
+        },
+        {
+          id: "pooling",
+          category: "📉 შეკუმშვა",
+          term: "Max Pooling",
+          def: "გამოსახულების შემცირება ბლოკში მაქსიმალური მნიშვნელობის არჩევით.",
+          example: "მაგალითი: 2×2 კვადრატში [2, 9, 4, 1] → ირჩევს 9-ს."
+        },
+        {
+          id: "fc",
+          category: "🧠 კლასიფიკაცია",
+          term: "Fully Connected Layer (სრულად დაკავშირებული შრე)",
+          def: "საბოლოო შრე, რომელიც აერთიანებს მახასიათებლებს კლასიფიკაციისთვის.",
+          example: "მაგალითი: აჯამებს ნიშნებს (ყურები, ცხვირი, ფრთები), რათა გადაწყვიტოს — კატაა, ძაღლი თუ ჩიტი."
+        },
+        {
+          id: "softmax",
+          category: "📊 ალბათობა",
+          term: "Softmax (ალბათობები)",
+          def: "გარდაქმნის ქულებს ალბათობებად (ჯამში 100%).",
+          example: "მაგალითი: კატა 85%, ძაღლი 10%, ჩიტი 5% — ჯამი ყოველთვის 100%-ია."
+        },
+        {
+          id: "adv",
+          category: "⚠️ უსაფრთხოება",
+          term: "Adversarial Noise (ადვერსარიალური ხმაური)",
+          def: "თვალისთვის შეუმჩნეველი პიქსელური ცვლილება, რომელსაც შეუძლია AI შეაცდინოს.",
+          example: "მაგალითი: სიმულატორში „მოატყუე CNN“ ღილაკი რამდენიმე წერტილს ცვლის და პროგნოზს არევს."
+        }
+      ];
+
+      const FC_STORAGE_KEY = "cnn_flashcards_v1";
+      let fcStatus = JSON.parse(localStorage.getItem(FC_STORAGE_KEY) || "{}");
+      let fcFilter = "all";
+      let fcOrder = FLASHCARDS.map(c => c.id);
+      let fcPos = 0;
+      let fcFlipped = false;
+
+      function saveFcStatus() {
+        localStorage.setItem(FC_STORAGE_KEY, JSON.stringify(fcStatus));
+      }
+
+      function getFilteredCardIds() {
+        return fcOrder.filter(id => {
+          const st = fcStatus[id] || "unseen";
+          if (fcFilter === "know") return st === "know";
+          if (fcFilter === "review") return st === "review";
+          return true;
+        });
+      }
+
+      function updateFcStats() {
+        let know = 0, review = 0;
+        FLASHCARDS.forEach(c => {
+          if (fcStatus[c.id] === "know") know++;
+          else if (fcStatus[c.id] === "review") review++;
+        });
+        const unseen = FLASHCARDS.length - know - review;
+        const pct = Math.round((know / FLASHCARDS.length) * 100);
+
+        document.getElementById("fc-count-know").textContent = `${know} / ${FLASHCARDS.length}`;
+        document.getElementById("fc-count-review").textContent = String(review);
+        document.getElementById("fc-count-unseen").textContent = String(unseen);
+        document.getElementById("fc-percent-text").textContent = `${pct}%`;
+        document.getElementById("fc-progress-fill").style.width = `${pct}%`;
+
+        const fAll = document.querySelector('#fc-filters button[data-fc-filter="all"]');
+        const fRev = document.querySelector('#fc-filters button[data-fc-filter="review"]');
+        const fKnow = document.querySelector('#fc-filters button[data-fc-filter="know"]');
+        if (fAll) fAll.textContent = `ყველა (${FLASHCARDS.length})`;
+        if (fRev) fRev.textContent = `გასამეორებელი (${review})`;
+        if (fKnow) fKnow.textContent = `ვისწავლე (${know})`;
+      }
+
+      function renderFlashcard() {
+        updateFcStats();
+        const ids = getFilteredCardIds();
+        const wrap = document.getElementById("fc-card-wrap");
+        const emptyBox = document.getElementById("fc-empty-box");
+        const pill = document.getElementById("fc-index-pill");
+
+        if (ids.length === 0) {
+          wrap.style.display = "none";
+          emptyBox.style.display = "block";
+          pill.textContent = "ბარათი 0 / 0";
+          return;
+        }
+
+        wrap.style.display = "block";
+        emptyBox.style.display = "none";
+        if (fcPos >= ids.length) fcPos = 0;
+        if (fcPos < 0) fcPos = ids.length - 1;
+
+        const card = FLASHCARDS.find(c => c.id === ids[fcPos]);
+        const st = fcStatus[card.id] || "unseen";
+        const stLabel = st === "know" ? " • ვიცი" : (st === "review" ? " • გასამეორებელია" : "");
+
+        document.getElementById("fc-front-badge").textContent = `${card.category}${stLabel}`;
+        document.getElementById("fc-front-term").textContent = card.term;
+        document.getElementById("fc-back-badge").textContent = card.category;
+        document.getElementById("fc-back-def").textContent = card.def;
+        document.getElementById("fc-back-example").textContent = card.example;
+        pill.textContent = `ბარათი ${fcPos + 1} / ${ids.length}`;
+
+        document.getElementById("fc-inner").classList.toggle("is-flipped", fcFlipped);
+      }
+
+      function flipFlashcard() {
+        fcFlipped = !fcFlipped;
+        document.getElementById("fc-inner").classList.toggle("is-flipped", fcFlipped);
+      }
+
+      function markFlashcard(status) {
+        const ids = getFilteredCardIds();
+        if (ids.length === 0) return;
+        const currentId = ids[fcPos];
+        fcStatus[currentId] = status;
+        saveFcStatus();
+        fcFlipped = false;
+        const newIds = getFilteredCardIds();
+        if (newIds.length > 0) {
+          fcPos = (fcPos + 1) % newIds.length;
+        } else {
+          fcPos = 0;
+        }
+        renderFlashcard();
+      }
+
+      document.getElementById("fc-card-wrap").addEventListener("click", flipFlashcard);
+      document.getElementById("fc-card-wrap").addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flipFlashcard(); }
+      });
+      document.getElementById("btn-fc-flip").addEventListener("click", flipFlashcard);
+      document.getElementById("btn-fc-know").addEventListener("click", () => markFlashcard("know"));
+      document.getElementById("btn-fc-review").addEventListener("click", () => markFlashcard("review"));
+
+      document.getElementById("btn-fc-prev").addEventListener("click", () => {
+        fcFlipped = false;
+        fcPos -= 1;
+        renderFlashcard();
+      });
+      document.getElementById("btn-fc-next").addEventListener("click", () => {
+        fcFlipped = false;
+        fcPos += 1;
+        renderFlashcard();
+      });
+      document.getElementById("btn-fc-shuffle").addEventListener("click", () => {
+        for (let i = fcOrder.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [fcOrder[i], fcOrder[j]] = [fcOrder[j], fcOrder[i]];
+        }
+        fcPos = 0;
+        fcFlipped = false;
+        renderFlashcard();
+      });
+      document.getElementById("btn-fc-reset").addEventListener("click", () => {
+        fcStatus = {};
+        fcFilter = "all";
+        fcPos = 0;
+        fcFlipped = false;
+        fcOrder = FLASHCARDS.map(c => c.id);
+        saveFcStatus();
+        document.querySelectorAll("#fc-filters button").forEach(b => {
+          b.classList.toggle("active", b.dataset.fcFilter === "all");
+        });
+        renderFlashcard();
+      });
+      document.querySelectorAll("#fc-filters button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          fcFilter = btn.dataset.fcFilter;
+          fcPos = 0;
+          fcFlipped = false;
+          document.querySelectorAll("#fc-filters button").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          renderFlashcard();
+        });
+      });
+
+      // Init
+      buildOutputBars();
+      renderKernel();
+      buildNeuralNetworkSVG();
+      generatePoolMatrix();
+      updateGameStatsUI();
+      renderCourse();
+      renderFlashcard();
+      loadPreset("cat");
+
+      // Deepfake Forensic Lab Module (localStorage: cnn_deepfake_v1)
+      const DF_STORAGE_KEY = "cnn_deepfake_v1";
+      const DF_CASES = [
+        {
+          id: "face-swap",
+          title: "სასკოლო განცხადების ვიდეო",
+          type: "Face-Swap • ვიდეო",
+          isDeepfake: true,
+          anomaly: 86,
+          audioNote: "აუდიო-ვიდეო სინქრონი: ტუჩების მოძრაობა 120ms-ით ჩამორჩება ხმას.",
+          lenses: {
+            edge: "ნიკაპისა და ყბის გასწვრივ შეინიშნება მკვეთრი ბლარ-ნაკერი, სადაც ჩანაცვლებული სახე ერწყმის ფონს.",
+            lighting: "სახეზე სინათლე მარცხნიდან ეცემა, ხოლო კისრის ჩრდილი მარჯვნივაა გადახრილი.",
+            blink: "60 წამის განმავლობაში თვალის დახამხამება მხოლოდ ერთხელ დაფიქსირდა.",
+            freq: "მაღალი სიხშირის სპექტრში ჩანს GAN-ისთვის დამახასიათებელი ჭადრაკისებრი პიკი."
+          },
+          reveal: "დისფეიკი: Face-Swap მოდელმა ჩაანაცვლა სახე; კონტურის გრადიენტი მკვეთრად იცვლება საზღვარზე."
+        },
+        {
+          id: "voice-clone",
+          title: "ხმოვანი შეტყობინება „დირექტორისგან“",
+          type: "Voice Clone • აუდიო",
+          isDeepfake: true,
+          anomaly: 79,
+          audioNote: "სპექტროგრამა: სუნთქვის პაუზები სრულად ამოჭრილია, ტონი ერთგვაროვანია.",
+          lenses: {
+            edge: "ვიზუალურ ავატარში ტუჩების კუთხეები სტატიკურია „ს“ და „შ“ ბგერებისას.",
+            lighting: "სტატიკური პორტრეტის განათება უცვლელია, რაც რეალურ კამერაში იშვიათია.",
+            blink: "მიკრო-გამომეტყველება არ რეაგირებს ემოციურ მახვილებზე.",
+            freq: "ფორმანტების ზედა ზოლში (8kHz+) შეინიშნება სინთეზური ჩავარდნები."
+          },
+          reveal: "დისფეიკი: ხმის კლონირების მოდელი ცდილობს გადაუდებელი მოქმედების იძულებას."
+        },
+        {
+          id: "synthetic-avatar",
+          title: "„ახალი სტუდენტის“ პროფილის ფოტო",
+          type: "Diffusion Avatar • სურათი",
+          isDeepfake: true,
+          anomaly: 74,
+          audioNote: "მეტამონაცემები: EXIF მონაცემები წაშლილია, C2PA ხელმოწერა არ არსებობს.",
+          lenses: {
+            edge: "სათვალის ჩარჩო და ყურის ბიბილო ასიმეტრიულად „იშლება“ თმის კიდეზე.",
+            lighting: "თვალის გუგებში არეკლილი წერტილები განსხვავებული ფორმისაა.",
+            blink: "სტატიკური პორტრეტია, თუმცა ყბის კონტური ზედმეტად გლუვია.",
+            freq: "მაღალი სიხშირის დეტალები (თმის ღერები) ხელოვნურად არის გათანაბრებული."
+          },
+          reveal: "დისფეიკი: Diffusion მოდელით გენერირებული ავატარი ყალბი ანგარიშისთვის."
+        },
+        {
+          id: "classroom-photo",
+          title: "ოლიმპიადის დაჯილდოების კადრი",
+          type: "Camera Original • ფოტო",
+          isDeepfake: false,
+          anomaly: 18,
+          audioNote: "მეტამონაცემები: სმარტფონის ორიგინალი ჩარჩო და ბუნებრივი ISO ხმაური.",
+          lenses: {
+            edge: "სახის, ხელებისა და მედლის კონტურები ბუნებრივად ემთხვევა სიღრმის ბუნდოვანებას.",
+            lighting: "ჭერის ნათურების მიმართულება ემთხვევა ჩრდილებს სახესა და ტანსაცმელზე.",
+            blink: "ბუნებრივი მიკრო-გამომეტყველება და ღიმილის სიმეტრია.",
+            freq: "ერთგვაროვანი სენსორული ხმაური მთელ კადრზე — ანომალიური ნაკერების გარეშე."
+          },
+          reveal: "ავთენტურია: ფორენზიკული ლინზები არ აჩვენებს მონტაჟის ან გენერაციის კვალს."
+        },
+        {
+          id: "history-postcard",
+          title: "ძველი თბილისის საარქივო ფოტო",
+          type: "Restored / Manipulated • არქივი",
+          isDeepfake: true,
+          anomaly: 83,
+          audioNote: "წყარო: მითითებულია „1924 წელი“, თუმცა კადრში ჩანს თანამედროვე საგზაო ნიშანი.",
+          lenses: {
+            edge: "ჩასმული ობიექტის კიდეზე ფირის მარცვლოვანება წყდება.",
+            lighting: "დამატებული ობიექტის კონტრასტი აღემატება ძველი ფოტოს დინამიკურ დიაპაზონს.",
+            blink: "სცენა სტატიკურია, თუმცა კონტექსტური ანაქრონიზმი აშკარაა.",
+            freq: "დაბალი სიხშირის ბლოკები განსხვავდება ფონის არქივული სტრუქტურისგან."
+          },
+          reveal: "დისფეიკი / მანიპულაცია: არქივულ ფოტოში ჩამატებულია თანამედროვე ელემენტი."
+        }
+      ];
+
+      const DF_QUIZ = [
+        {
+          id: "dq1",
+          q: "1. რატომ ამოწმებს CNN დეტექტორი სახის/ობიექტის საზღვრის გრადიენტს?",
+          opts: [
+            { text: "Face-Swap ნაკერები ხშირად ტოვებს მკვეთრ ან არაბუნებრივ გადასვლას", ok: true },
+            { text: "რათა შეცვალოს სურათის ფორმატი PDF-ად", ok: false }
+          ]
+        },
+        {
+          id: "dq2",
+          q: "2. რომელი ნიშანი ზრდის ეჭვს, რომ ვიდეო დისფეიკია?",
+          opts: [
+            { text: "სინათლის წყაროსა და ჩრდილების შეუსაბამობა + აუდიო-გაცდენა", ok: true },
+            { text: "კარგი განათება საკლასო ოთახში", ok: false }
+          ]
+        },
+        {
+          id: "dq3",
+          q: "3. რა არის პირველი ნაბიჯი საეჭვო ვიდეოს გაზიარებამდე?",
+          opts: [
+            { text: "წყაროს გადამოწმება და კონტექსტის დადასტურება", ok: true },
+            { text: "დაუყოვნებლივი გადაგზავნა ჩატში", ok: false }
+          ]
+        }
+      ];
+
+      let dfState = {
+        activeCaseId: DF_CASES[0].id,
+        activeLens: "edge",
+        usedLenses: [],
+        verdicts: {}, // caseId -> boolean (isCorrect)
+        quizAnswers: {}, // qId -> boolean
+        ethicsChecks: {},
+        score: 0
+      };
+
+      function loadDfState() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(DF_STORAGE_KEY) || "{}");
+          dfState = {
+            ...dfState,
+            ...raw,
+            usedLenses: Array.isArray(raw.usedLenses) ? raw.usedLenses : [],
+            verdicts: raw.verdicts || {},
+            quizAnswers: raw.quizAnswers || {},
+            ethicsChecks: raw.ethicsChecks || {},
+            score: parseInt(raw.score || 0, 10) || 0
+          };
+        } catch (_) {}
+      }
+
+      function getDeepfakeStats() {
+        const total = DF_CASES.length;
+        const correct = Object.values(dfState.verdicts).filter(v => v === true).length;
+        const quizCorrect = Object.values(dfState.quizAnswers).filter(v => v === true).length;
+        const imageInspected = Boolean(dfState.ethicsChecks && dfState.ethicsChecks.image_lab);
+        return { total, correct, quizCorrect, score: dfState.score, imageInspected };
+      }
+
+      // Certificate Module (localStorage + live preview + Canvas PNG export + Print)
+      function initCertificateModule() {
+        const CERT_KEY = "cnn_cert_v1";
+        const studentEl = document.getElementById("cert-student");
+        const schoolEl = document.getElementById("cert-school");
+        const teacherEl = document.getElementById("cert-teacher");
+        const dateEl = document.getElementById("cert-date");
+        const overrideEl = document.getElementById("cert-override");
+
+        const saved = JSON.parse(localStorage.getItem(CERT_KEY) || "{}");
+        const today = new Date().toISOString().split("T")[0];
+        studentEl.value = saved.student || "";
+        schoolEl.value = saved.school || "";
+        teacherEl.value = saved.teacher || "";
+        dateEl.value = saved.date || today;
+        overrideEl.checked = Boolean(saved.override);
+
+        function saveAndUpdate() {
+          localStorage.setItem(CERT_KEY, JSON.stringify({
+            student: studentEl.value,
+            school: schoolEl.value,
+            teacher: teacherEl.value,
+            date: dateEl.value,
+            override: overrideEl.checked
+          }));
+          updateCertificateUI();
+        }
+
+        [studentEl, schoolEl, teacherEl, dateEl, overrideEl].forEach(el => {
+          el.addEventListener("input", saveAndUpdate);
+          el.addEventListener("change", saveAndUpdate);
+        });
+
+        document.getElementById("btn-cert-png").addEventListener("click", downloadCertificatePNG);
+        document.getElementById("btn-cert-print").addEventListener("click", () => window.print());
+        updateCertificateUI();
+      }
+
+      function getCertProgressStats() {
+        const lessonsDone = completedLessons.length;
+        let cardsMastered = 0;
+        FLASHCARDS.forEach(c => {
+          if (fcStatus[c.id] === "know") cardsMastered++;
+        });
+        const dfStats = getDeepfakeStats();
+        const isComplete = lessonsDone === LESSONS.length && cardsMastered === FLASHCARDS.length;
+        return { lessonsDone, cardsMastered, score: gameScore, dfStats, isComplete };
+      }
+
+      function updateCertificateUI() {
+        const student = document.getElementById("cert-student").value.trim() || "მოსწავლის სახელი და გვარი";
+        const school = document.getElementById("cert-school").value.trim() || "—";
+        const teacher = document.getElementById("cert-teacher").value.trim() || "—";
+        const dateVal = document.getElementById("cert-date").value || new Date().toISOString().split("T")[0];
+        const override = document.getElementById("cert-override").checked;
+        const { lessonsDone, cardsMastered, score, dfStats, isComplete } = getCertProgressStats();
+
+        document.getElementById("cert-sum-lessons").textContent = `${lessonsDone}/${LESSONS.length}`;
+        document.getElementById("cert-sum-cards").textContent = `${cardsMastered}/${FLASHCARDS.length}`;
+        document.getElementById("cert-sum-score").textContent = `${score} (+${dfStats.score})`;
+
+        document.getElementById("prev-cert-student").textContent = student;
+        document.getElementById("prev-cert-school").textContent = school;
+        document.getElementById("prev-cert-teacher").textContent = teacher;
+        document.getElementById("prev-cert-date").textContent = dateVal;
+        document.getElementById("prev-cert-lessons").textContent = `გაკვეთილები: ${lessonsDone} / ${LESSONS.length}`;
+        document.getElementById("prev-cert-cards").textContent = `ფლეშქარდები: ${cardsMastered} / ${FLASHCARDS.length}`;
+        document.getElementById("prev-cert-score").textContent = `ქულები: ${score} | დისფეიკი: ${dfStats.correct}/${dfStats.total}`;
+
+        const statusBox = document.getElementById("cert-status-box");
+        const statusTitle = document.getElementById("cert-status-title");
+        const statusDesc = document.getElementById("cert-status-desc");
+        const canDownload = isComplete || override;
+
+        statusBox.classList.toggle("ready", isComplete);
+        if (isComplete) {
+          statusTitle.textContent = "✅ მზადაა გასაცემად / სრული კურსი გავლილია";
+          statusDesc.textContent = "ყველა გაკვეთილი და ფლეშქარდი წარმატებით დასრულებულია.";
+        } else {
+          statusTitle.textContent = "⏳ პროგრესი მიმდინარეობს";
+          statusDesc.textContent = "სერტიფიკატის ჩამოსატვირთად დაასრულეთ კურსი/ფლეშქარდები ან ჩართეთ მასწავლებლის ნებართვა.";
+        }
+
+        document.getElementById("btn-cert-png").disabled = !canDownload;
+        document.getElementById("btn-cert-print").disabled = !canDownload;
+      }
+
+      function downloadCertificatePNG() {
+        const W = 1200, H = 850;
+        const canvas = document.createElement("canvas");
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext("2d");
+
+        const student = document.getElementById("cert-student").value.trim() || "მოსწავლის სახელი და გვარი";
+        const school = document.getElementById("cert-school").value.trim() || "—";
+        const teacher = document.getElementById("cert-teacher").value.trim() || "—";
+        const dateVal = document.getElementById("cert-date").value || new Date().toISOString().split("T")[0];
+        const { lessonsDone, cardsMastered, score } = getCertProgressStats();
+
+        const bg = ctx.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, "#fffdf7");
+        bg.addColorStop(0.55, "#ffffff");
+        bg.addColorStop(1, "#f1f6ff");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.strokeStyle = "#1e3a8a";
+        ctx.lineWidth = 10;
+        ctx.strokeRect(24, 24, W - 48, H - 48);
+
+        ctx.strokeStyle = "#d97706";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(46, 46, W - 92, H - 92);
+
+        const fontFamily = '"Noto Sans Georgian", system-ui, -apple-system, "Segoe UI", sans-serif';
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#b45309";
+        ctx.font = `700 20px ${fontFamily}`;
+        ctx.fillText("საგანმანათლებლო ლაბორატორია • CNN", W / 2, 224);
+
+        ctx.fillStyle = "#1e3a8a";
+        ctx.font = `900 58px ${fontFamily}`;
+        ctx.fillText("სერტიფიკატი", W / 2, 292);
+
+        ctx.fillStyle = "#475569";
+        ctx.font = `600 24px ${fontFamily}`;
+        ctx.fillText("გადაეცემა:", W / 2, 348);
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = `800 44px ${fontFamily}`;
+        ctx.fillText(student, W / 2, 412);
+
+        ctx.fillStyle = "#334155";
+        ctx.font = `500 23px ${fontFamily}`;
+        ctx.fillText("კონვოლუციური ნეირონული ქსელების (CNN) ინტერაქტიული კურსისა და", W / 2, 488);
+        ctx.fillText("პრაქტიკული ლაბორატორიის წარმატებით გავლისთვის", W / 2, 524);
+
+        const pills = [
+          `გაკვეთილები: ${lessonsDone} / ${LESSONS.length}`,
+          `ფლეშქარდები: ${cardsMastered} / ${FLASHCARDS.length}`,
+          `თამაშის ქულა: ${score}`
+        ];
+        const pillW = 240, pillGap = 24;
+        const startX = W / 2 - ((pillW * 3 + pillGap * 2) / 2);
+        pills.forEach((txt, idx) => {
+          const x = startX + idx * (pillW + pillGap);
+          ctx.fillStyle = "#eff6ff";
+          ctx.strokeStyle = "#bfdbfe";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(x, 566, pillW, 46, 23);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#1e3a8a";
+          ctx.font = `700 18px ${fontFamily}`;
+          ctx.fillText(txt, x + pillW / 2, 595);
+        });
+
+        const cols = [
+          { x: 240, val: school, lbl: "სკოლა / კლასი" },
+          { x: 600, val: dateVal, lbl: "თარიღი" },
+          { x: 960, val: teacher, lbl: "მასწავლებლის ხელმოწერა" }
+        ];
+        cols.forEach(c => {
+          ctx.fillStyle = "#0f172a";
+          ctx.font = `700 20px ${fontFamily}`;
+          ctx.fillText(c.val, c.x, 706);
+          ctx.strokeStyle = "#334155";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(c.x - 130, 720);
+          ctx.lineTo(c.x + 130, 720);
+          ctx.stroke();
+          ctx.fillStyle = "#64748b";
+          ctx.font = `600 15px ${fontFamily}`;
+          ctx.fillText(c.lbl, c.x, 746);
+        });
+
+        const link = document.createElement("a");
+        link.download = "CNN_Certificate.png";
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+      }
+
+      function saveDfState() {
+        localStorage.setItem(DF_STORAGE_KEY, JSON.stringify(dfState));
+      }
+
+      // Offline Image Upload & Forensic Inspection State
+      let dfUploadedImg = null;
+      let dfObjectUrl = null;
+      let dfZoom = 1;
+      let dfPanX = 0;
+      let dfPanY = 0;
+      let dfLoupeEnabled = false;
+      let dfIsPanning = false;
+      let dfPanStart = { x: 0, y: 0 };
+      let dfAnalysisToken = 0;
+
+      function initDeepfakeModule() {
+        loadDfState();
+
+        document.querySelectorAll("#df-lens-bar button").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const lens = btn.dataset.lens;
+            dfState.activeLens = lens;
+            if (!dfState.usedLenses.includes(lens)) {
+              dfState.usedLenses.push(lens);
+              dfState.score += 2;
+            }
+            saveDfState();
+            renderDeepfakeLab();
+          });
+        });
+
+        document.getElementById("btn-df-real").addEventListener("click", () => submitDfVerdict(false));
+        document.getElementById("btn-df-fake").addEventListener("click", () => submitDfVerdict(true));
+        document.getElementById("btn-df-next").addEventListener("click", () => {
+          const idx = DF_CASES.findIndex(c => c.id === dfState.activeCaseId);
+          dfState.activeCaseId = DF_CASES[(idx + 1) % DF_CASES.length].id;
+          document.getElementById("df-feedback").textContent = "";
+          saveDfState();
+          renderDeepfakeLab();
+        });
+
+        document.getElementById("df-cnn-mode").addEventListener("change", renderDfGradientMap);
+
+        document.querySelectorAll("#df-ethics-list input[type='checkbox']").forEach(cb => {
+          const key = cb.dataset.dfCheck;
+          cb.checked = Boolean(dfState.ethicsChecks[key]);
+          cb.parentElement.classList.toggle("done", cb.checked);
+          cb.addEventListener("change", () => {
+            dfState.ethicsChecks[key] = cb.checked;
+            cb.parentElement.classList.toggle("done", cb.checked);
+            saveDfState();
+            updateCertificateUI();
+          });
+        });
+
+        initImageForensicUpload();
+
+        document.getElementById("btn-df-reset").addEventListener("click", () => {
+          dfState = {
+            activeCaseId: DF_CASES[0].id,
+            activeLens: "edge",
+            usedLenses: [],
+            verdicts: {},
+            quizAnswers: {},
+            ethicsChecks: {},
+            score: 0
+          };
+          saveDfState();
+          document.querySelectorAll("#df-ethics-list input[type='checkbox']").forEach(cb => {
+            cb.checked = false;
+            cb.parentElement.classList.remove("done");
+          });
+          document.getElementById("df-feedback").textContent = "";
+          renderDeepfakeLab();
+        });
+
+        renderDeepfakeLab();
+      }
+
+      function submitDfVerdict(userSaysFake) {
+        const activeCase = DF_CASES.find(c => c.id === dfState.activeCaseId) || DF_CASES[0];
+        const isCorrect = (userSaysFake === activeCase.isDeepfake);
+        const firstTime = !(activeCase.id in dfState.verdicts);
+        dfState.verdicts[activeCase.id] = isCorrect;
+        if (isCorrect && firstTime) dfState.score += 10;
+        saveDfState();
+
+        const fb = document.getElementById("df-feedback");
+        fb.style.color = isCorrect ? "#15803d" : "#b91c1c";
+        fb.textContent = isCorrect
+          ? "✓ სწორია! თქვენ ზუსტად ამოიცანით სცენარი."
+          : `✗ არასწორია — ეს სცენარი სინამდვილეში ${activeCase.isDeepfake ? "დისფეიკია" : "ავთენტურია"}.`;
+        renderDeepfakeLab();
+      }
+
+      function renderDfSceneSVG(activeCase, activeLens) {
+        const svg = document.getElementById("df-scene-svg");
+        if (!svg) return;
+        const isFake = activeCase.isDeepfake;
+        const overlayColor = isFake ? "#ef4444" : "#22c55e";
+        let lensOverlay = "";
+
+        if (activeLens === "edge") {
+          lensOverlay = `<ellipse cx="220" cy="128" rx="68" ry="84" fill="none" stroke="${overlayColor}" stroke-width="3" stroke-dasharray="7 5" />
+            <text x="16" y="26" fill="#fde68a" font-size="13" font-weight="700">ლინზა: კიდეებისა და საზღვრის სკანირება</text>`;
+        } else if (activeLens === "lighting") {
+          lensOverlay = `<line x1="60" y1="40" x2="175" y2="115" stroke="#facc15" stroke-width="3" />
+            <line x1="370" y1="60" x2="265" y2="165" stroke="${overlayColor}" stroke-width="3" stroke-dasharray="5 4" />
+            <text x="16" y="26" fill="#fde68a" font-size="13" font-weight="700">ლინზა: განათებისა და ჩრდილის ვექტორები</text>`;
+        } else if (activeLens === "blink") {
+          lensOverlay = `<rect x="172" y="96" width="38" height="24" rx="6" fill="none" stroke="${overlayColor}" stroke-width="2.5" />
+            <rect x="230" y="96" width="38" height="24" rx="6" fill="none" stroke="${overlayColor}" stroke-width="2.5" />
+            <text x="16" y="26" fill="#fde68a" font-size="13" font-weight="700">ლინზა: თვალის ხამხამი და მიმიკა</text>`;
+        } else if (activeLens === "freq") {
+          lensOverlay = `<g opacity="0.28">
+              <rect x="150" y="55" width="140" height="140" fill="none" stroke="#38bdf8" stroke-width="2" />
+              <line x1="150" y1="90" x2="290" y2="90" stroke="#38bdf8" stroke-width="1.5" />
+              <line x1="150" y1="125" x2="290" y2="125" stroke="#38bdf8" stroke-width="1.5" />
+              <line x1="150" y1="160" x2="290" y2="160" stroke="#38bdf8" stroke-width="1.5" />
+              <line x1="196" y1="55" x2="196" y2="195" stroke="#38bdf8" stroke-width="1.5" />
+              <line x1="244" y1="55" x2="244" y2="195" stroke="#38bdf8" stroke-width="1.5" />
+            </g>
+            <text x="16" y="26" fill="#38bdf8" font-size="13" font-weight="700">ლინზა: სიხშირული ბადე და ხმაური</text>`;
+        }
+
+        svg.innerHTML = `
+          <defs>
+            <linearGradient id="dfBg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#1e293b" />
+              <stop offset="100%" stop-color="#0f172a" />
+            </linearGradient>
+          </defs>
+          <rect width="440" height="250" fill="url(#dfBg)" rx="8" />
+          <ellipse cx="220" cy="128" rx="64" ry="80" fill="#e2c7a8" />
+          <path d="M150 250 Q220 198 290 250" fill="#334155" />
+          <circle cx="192" cy="108" r="7" fill="#0f172a" />
+          <circle cx="248" cy="108" r="7" fill="#0f172a" />
+          <path d="M196 158 Q220 ${isFake ? "150" : "172"} 244 158" fill="none" stroke="#7c2d12" stroke-width="4" stroke-linecap="round" />
+          ${lensOverlay}
+          <text x="220" y="236" text-anchor="middle" fill="#cbd5e1" font-size="12" font-weight="700">${activeCase.title}</text>
+        `;
+      }
+
+      function renderDfGradientMap() {
+        const grid = document.getElementById("df-gradient-grid");
+        const summary = document.getElementById("df-gradient-summary");
+        const mode = document.getElementById("df-cnn-mode").value;
+        if (!grid || !summary) return;
+
+        grid.innerHTML = "";
+        for (let r = 0; r < 6; r++) {
+          for (let c = 0; c < 16; c++) {
+            let val = 0.12;
+            if (mode === "swap") {
+              val = (c === 7 || c === 8) ? 0.92 : ((c === 6 || c === 9) ? 0.52 : 0.14 + ((r + c) % 3) * 0.05);
+            } else if (mode === "real") {
+              val = 0.16 + ((r * 3 + c) % 4) * 0.06;
+            } else if (mode === "upsample") {
+              val = ((r + c) % 2 === 0) ? 0.78 : 0.22;
+            }
+            const cell = document.createElement("div");
+            cell.style.backgroundColor = heatmapColor(val);
+            grid.appendChild(cell);
+          }
+        }
+
+        if (mode === "swap") {
+          summary.textContent = "ცენტრში (სახის საზღვარი) ჩანს მკვეთრი წითელი ზოლი — Face-Swap ნაკერის ტიპური სიგნალი.";
+        } else if (mode === "real") {
+          summary.textContent = "გრადიენტი თანაბარი და რბილია — მონტაჟის ან გენერაციის მკვეთრი ნაკერი არ იკვეთება.";
+        } else {
+          summary.textContent = "ჭადრაკისებრი მაღალი/დაბალი ზოლები მიუთითებს Upsampling / GAN სიხშირულ ხმაურზე.";
+        }
+      }
+
+      function attachImageToLab(img, labelText) {
+        if (!img || (!img.naturalWidth && !img.width)) {
+          document.getElementById("df-upload-status").textContent = "სურათის წაკითხვა ვერ მოხერხდა.";
+          return;
+        }
+        dfUploadedImg = img;
+        dfZoom = 1;
+        dfPanX = 0;
+        dfPanY = 0;
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        document.getElementById("df-upload-status").textContent = `${labelText} (${w}×${h} px)`;
+        runImageForensicAnalysis(img);
+      }
+
+      function loadImageFromFile(file) {
+        if (!file) return;
+        const isImageMime = file.type && file.type.startsWith("image/");
+        const hasImageExt = /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(file.name || "");
+        if (!isImageMime && !hasImageExt) {
+          document.getElementById("df-upload-status").textContent =
+            "გთხოვთ აირჩიოთ სურათის ფაილი (PNG, JPG, WebP, GIF).";
+          return;
+        }
+
+        const finishWithSrc = (src, cleanupUrl) => {
+          const img = new Image();
+          img.onload = () => {
+            if (dfObjectUrl) { URL.revokeObjectURL(dfObjectUrl); dfObjectUrl = null; }
+            if (cleanupUrl) dfObjectUrl = cleanupUrl;
+            attachImageToLab(img, `ატვირთულია: ${file.name}`);
+          };
+          img.onerror = () => {
+            if (cleanupUrl) URL.revokeObjectURL(cleanupUrl);
+            document.getElementById("df-upload-status").textContent =
+              "ფაილი დაზიანებულია ან ბრაუზერი ვერ ხსნის ამ ფორმატს.";
+          };
+          img.src = src;
+        };
+
+        if (typeof FileReader !== "undefined") {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            if (ev.target && typeof ev.target.result === "string") finishWithSrc(ev.target.result, null);
+            else {
+              const url = URL.createObjectURL(file);
+              finishWithSrc(url, url);
+            }
+          };
+          reader.onerror = () => {
+            const url = URL.createObjectURL(file);
+            finishWithSrc(url, url);
+          };
+          reader.readAsDataURL(file);
+        } else {
+          const url = URL.createObjectURL(file);
+          finishWithSrc(url, url);
+        }
+      }
+
+      function initImageForensicUpload() {
+        const fileInput = document.getElementById("df-file-input");
+        const dropzone = document.getElementById("df-dropzone");
+        const origCanvas = document.getElementById("df-orig-canvas");
+        const loupeCanvas = document.getElementById("df-loupe-canvas");
+
+        fileInput.addEventListener("change", (e) => {
+          const f = e.target && e.target.files && e.target.files[0];
+          if (f) loadImageFromFile(f);
+          e.target.value = "";
+        });
+
+        ["dragenter", "dragover"].forEach(evt => {
+          dropzone.addEventListener(evt, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dropzone.classList.add("drag-over");
+          });
+        });
+        ["dragleave", "drop"].forEach(evt => {
+          dropzone.addEventListener(evt, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dropzone.classList.remove("drag-over");
+          });
+        });
+        dropzone.addEventListener("drop", (e) => {
+          const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (f) loadImageFromFile(f);
+        });
+
+        document.getElementById("btn-df-sample").addEventListener("click", () => {
+          const sampleCanvas = createSyntheticDeepfakeSample();
+          attachImageToLab(
+            sampleCanvas,
+            "ჩატვირთულია: სატესტო სინთეტიკური ნიმუში (ჩასმული/გადაწეული უბანი + ნაკერი)"
+          );
+        });
+
+        document.getElementById("btn-df-clear-img").addEventListener("click", () => {
+          if (dfObjectUrl) { URL.revokeObjectURL(dfObjectUrl); dfObjectUrl = null; }
+          dfUploadedImg = null;
+          dfZoom = 1; dfPanX = 0; dfPanY = 0;
+          fileInput.value = "";
+          loupeCanvas.style.display = "none";
+          document.getElementById("df-upload-status").textContent =
+            "სურათი გასუფთავებულია — ატვირთეთ ახალი ფაილი ან გამოიყენეთ სატესტო ნიმუში.";
+          clearForensicCanvases();
+        });
+
+        document.getElementById("btn-df-zoom-in").addEventListener("click", () => {
+          dfZoom = Math.min(3.5, +(dfZoom + 0.35).toFixed(2));
+          drawOriginalCanvas();
+        });
+        document.getElementById("btn-df-zoom-out").addEventListener("click", () => {
+          dfZoom = Math.max(1, +(dfZoom - 0.35).toFixed(2));
+          if (dfZoom === 1) { dfPanX = 0; dfPanY = 0; }
+          drawOriginalCanvas();
+        });
+        document.getElementById("btn-df-zoom-reset").addEventListener("click", () => {
+          dfZoom = 1; dfPanX = 0; dfPanY = 0;
+          drawOriginalCanvas();
+        });
+        document.getElementById("btn-df-loupe").addEventListener("click", (e) => {
+          dfLoupeEnabled = !dfLoupeEnabled;
+          e.target.textContent = dfLoupeEnabled ? "🔦 ლუპა: ჩართული" : "🔦 ლუპა: გამორთული";
+          if (!dfLoupeEnabled) loupeCanvas.style.display = "none";
+        });
+
+        origCanvas.addEventListener("pointerdown", (e) => {
+          if (!dfUploadedImg || dfZoom <= 1) return;
+          dfIsPanning = true;
+          origCanvas.classList.add("dragging");
+          dfPanStart = { x: e.clientX - dfPanX, y: e.clientY - dfPanY };
+        });
+        window.addEventListener("pointerup", () => {
+          dfIsPanning = false;
+          origCanvas.classList.remove("dragging");
+        });
+        origCanvas.addEventListener("pointermove", (e) => {
+          if (!dfUploadedImg) return;
+          const rect = origCanvas.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          const px = e.clientX - rect.left;
+          const py = e.clientY - rect.top;
+
+          if (dfIsPanning) {
+            dfPanX = e.clientX - dfPanStart.x;
+            dfPanY = e.clientY - dfPanStart.y;
+            drawOriginalCanvas();
+          }
+
+          if (dfLoupeEnabled) {
+            const lensSize = 118;
+            loupeCanvas.style.display = "block";
+            loupeCanvas.style.left = `${Math.max(0, Math.min(rect.width - lensSize, px - lensSize / 2))}px`;
+            loupeCanvas.style.top = `${Math.max(0, Math.min(rect.height - lensSize, py - lensSize / 2))}px`;
+            const cx = (px / rect.width) * origCanvas.width;
+            const cy = (py / rect.height) * origCanvas.height;
+            const lctx = loupeCanvas.getContext("2d");
+            const mag = 2.2;
+            const srcW = loupeCanvas.width / mag;
+            const srcH = loupeCanvas.height / mag;
+            lctx.fillStyle = "#0f172a";
+            lctx.fillRect(0, 0, loupeCanvas.width, loupeCanvas.height);
+            lctx.drawImage(origCanvas, cx - srcW / 2, cy - srcH / 2, srcW, srcH, 0, 0, loupeCanvas.width, loupeCanvas.height);
+          }
+        });
+        origCanvas.addEventListener("pointerleave", () => { loupeCanvas.style.display = "none"; });
+
+        document.getElementById("btn-df-mark-check").addEventListener("click", () => {
+          dfState.ethicsChecks.image_lab = true;
+          if (!dfState.usedLenses.includes("edge")) dfState.usedLenses.push("edge");
+          dfState.score += 5;
+          saveDfState();
+          const cb = document.querySelector('#df-ethics-list input[data-df-check="image_lab"]');
+          if (cb) { cb.checked = true; cb.parentElement.classList.add("done"); }
+          document.getElementById("df-upload-feedback").textContent = "✓ ჩეკლისტში მოინიშნა (+5 ქულა).";
+          renderDeepfakeLab();
+        });
+
+        clearForensicCanvases();
+      }
+
+      function createSyntheticDeepfakeSample() {
+        const c = document.createElement("canvas");
+        c.width = 440; c.height = 330;
+        const ctx = c.getContext("2d");
+
+        const g = ctx.createLinearGradient(0, 0, 440, 330);
+        g.addColorStop(0, "#1e3a8a");
+        g.addColorStop(1, "#0f172a");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 440, 330);
+
+        ctx.fillStyle = "#e2c7a8";
+        ctx.beginPath();
+        ctx.ellipse(220, 165, 82, 102, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(234, 152, 48, 56, 0.08, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.fillStyle = "#f4b886";
+        ctx.fillRect(160, 80, 150, 150);
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath();
+        ctx.arc(216, 146, 8, 0, Math.PI * 2);
+        ctx.arc(256, 148, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#991b1b";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(216, 182);
+        ctx.lineTo(254, 178);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.strokeStyle = "rgba(250, 204, 21, 0.65)";
+        ctx.setLineDash([5, 4]);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(234, 152, 48, 56, 0.08, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        return c;
+      }
+
+      function clearForensicCanvases() {
+        ["df-orig-canvas", "df-ela-canvas", "df-edge-canvas"].forEach(id => {
+          const cv = document.getElementById(id);
+          if (!cv) return;
+          const ctx = cv.getContext("2d");
+          ctx.fillStyle = "#0f172a";
+          ctx.fillRect(0, 0, cv.width, cv.height);
+        });
+        document.getElementById("df-zoom-label").textContent = "100%";
+        document.getElementById("df-suspicion-val").textContent = "0%";
+        document.getElementById("df-suspicion-fill").style.width = "0%";
+        document.getElementById("df-noise-badge").textContent = "ლოდინი";
+        document.getElementById("df-noise-metrics").textContent =
+          "ცენტრალური უბნის ხმაური: — | კიდის ხმაური: — | ELA საშუალო: —";
+        document.getElementById("df-upload-feedback").textContent = "";
+      }
+
+      function drawOriginalCanvas() {
+        const cv = document.getElementById("df-orig-canvas");
+        if (!cv) return;
+        const ctx = cv.getContext("2d");
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(0, 0, cv.width, cv.height);
+        document.getElementById("df-zoom-label").textContent = `${Math.round(dfZoom * 100)}%`;
+        if (!dfUploadedImg) return;
+
+        const iw = dfUploadedImg.naturalWidth || dfUploadedImg.width;
+        const ih = dfUploadedImg.naturalHeight || dfUploadedImg.height;
+        if (!iw || !ih) return;
+        const scale = Math.min(cv.width / iw, cv.height / ih);
+        const w = iw * scale * dfZoom;
+        const h = ih * scale * dfZoom;
+        const x = (cv.width - w) / 2 + dfPanX;
+        const y = (cv.height - h) / 2 + dfPanY;
+        ctx.drawImage(dfUploadedImg, x, y, w, h);
+      }
+
+      function runImageForensicAnalysis(img) {
+        drawOriginalCanvas();
+        const token = ++dfAnalysisToken;
+        const W = 440, H = 330;
+        const baseCanvas = document.createElement("canvas");
+        baseCanvas.width = W; baseCanvas.height = H;
+        const bctx = baseCanvas.getContext("2d");
+        bctx.fillStyle = "#0f172a";
+        bctx.fillRect(0, 0, W, H);
+
+        const iw = img.naturalWidth || img.width;
+        const ih = img.naturalHeight || img.height;
+        const scale = Math.min(W / iw, H / ih);
+        const dw = iw * scale, dh = ih * scale;
+        bctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+
+        let origData;
+        try {
+          origData = bctx.getImageData(0, 0, W, H);
+        } catch (_) {
+          document.getElementById("df-upload-feedback").textContent =
+            "ბრაუზერის უსაფრთხოების შეზღუდვის გამო პიქსელური ანალიზი ვერ შესრულდა.";
+          return;
+        }
+
+        const elaCanvas = document.getElementById("df-ela-canvas");
+        const ectx = elaCanvas.getContext("2d");
+        const edgeCanvas = document.getElementById("df-edge-canvas");
+        const gctx = edgeCanvas.getContext("2d");
+
+        const applyCompData = (compData) => {
+          if (token !== dfAnalysisToken) return;
+          const elaOut = ectx.createImageData(W, H);
+          let elaSum = 0;
+          for (let i = 0; i < origData.data.length; i += 4) {
+            const dr = Math.abs(origData.data[i] - compData.data[i]);
+            const dg = Math.abs(origData.data[i + 1] - compData.data[i + 1]);
+            const db = Math.abs(origData.data[i + 2] - compData.data[i + 2]);
+            const diff = (dr + dg + db) / 3;
+            const amp = Math.min(255, diff * 9.5);
+            elaOut.data[i] = amp;
+            elaOut.data[i + 1] = Math.min(255, amp * 0.45);
+            elaOut.data[i + 2] = Math.max(0, 90 - amp * 0.35);
+            elaOut.data[i + 3] = 255;
+            elaSum += diff;
+          }
+          ectx.putImageData(elaOut, 0, 0);
+
+          const gray = new Float32Array(W * H);
+          for (let y = 0; y < H; y++) {
+            for (let x = 0; x < W; x++) {
+              const idx = (y * W + x) * 4;
+              gray[y * W + x] = 0.299 * origData.data[idx] + 0.587 * origData.data[idx + 1] + 0.114 * origData.data[idx + 2];
+            }
+          }
+
+          const edgeOut = gctx.createImageData(W, H);
+          let centerNoise = 0, centerCount = 0;
+          let borderNoise = 0, borderCount = 0;
+
+          for (let y = 1; y < H - 1; y++) {
+            for (let x = 1; x < W - 1; x++) {
+              const gx =
+                -gray[(y - 1) * W + (x - 1)] + gray[(y - 1) * W + (x + 1)]
+                - 2 * gray[y * W + (x - 1)] + 2 * gray[y * W + (x + 1)]
+                - gray[(y + 1) * W + (x - 1)] + gray[(y + 1) * W + (x + 1)];
+              const gy =
+                -gray[(y - 1) * W + (x - 1)] - 2 * gray[(y - 1) * W + x] - gray[(y - 1) * W + (x + 1)]
+                + gray[(y + 1) * W + (x - 1)] + 2 * gray[(y + 1) * W + x] + gray[(y + 1) * W + (x + 1)];
+              const mag = Math.min(255, Math.hypot(gx, gy) * 0.45);
+              const idx = (y * W + x) * 4;
+              edgeOut.data[idx] = mag > 90 ? 239 : mag;
+              edgeOut.data[idx + 1] = mag > 90 ? 68 : mag * 0.7;
+              edgeOut.data[idx + 2] = 255 - mag * 0.4;
+              edgeOut.data[idx + 3] = 255;
+
+              const inCenter = x > W * 0.25 && x < W * 0.75 && y > H * 0.2 && y < H * 0.8;
+              if (inCenter) { centerNoise += mag; centerCount++; }
+              else { borderNoise += mag; borderCount++; }
+            }
+          }
+          gctx.putImageData(edgeOut, 0, 0);
+
+          const cAvg = centerCount ? centerNoise / centerCount : 0;
+          const bAvg = borderCount ? borderNoise / borderCount : 0;
+          const elaAvg = elaSum / (W * H);
+          const ratioDiff = Math.abs(cAvg - bAvg) / Math.max(1, (cAvg + bAvg) / 2);
+          const suspicion = Math.max(6, Math.min(96, Math.round(elaAvg * 5.2 + ratioDiff * 48)));
+
+          document.getElementById("df-suspicion-val").textContent = `${suspicion}%`;
+          document.getElementById("df-suspicion-fill").style.width = `${suspicion}%`;
+          document.getElementById("df-noise-badge").textContent =
+            suspicion >= 65 ? "მაღალი სიგნალი" : (suspicion >= 38 ? "საშუალო" : "დაბალი");
+          document.getElementById("df-noise-metrics").textContent =
+            `ცენტრის ხმაური: ${cAvg.toFixed(1)} | კიდის ხმაური: ${bAvg.toFixed(1)} | ELA საშუალო: ${elaAvg.toFixed(2)}`;
+          document.getElementById("df-upload-feedback").textContent =
+            suspicion >= 65
+              ? "შეინიშნება მკვეთრი განსხვავება ცენტრისა და კიდეების სტრუქტურაში — გადაამოწმეთ წყარო."
+              : "სტრუქტურული სხვაობები შედარებით ზომიერია; მაინც საჭიროა კონტექსტის გადამოწმება.";
+        };
+
+        let jpegUrl = "";
+        try { jpegUrl = baseCanvas.toDataURL("image/jpeg", 0.82); } catch (_) { jpegUrl = ""; }
+
+        if (jpegUrl) {
+          const compImg = new Image();
+          compImg.onload = () => {
+            const cCanvas = document.createElement("canvas");
+            cCanvas.width = W; cCanvas.height = H;
+            const cctx = cCanvas.getContext("2d");
+            cctx.drawImage(compImg, 0, 0, W, H);
+            applyCompData(cctx.getImageData(0, 0, W, H));
+          };
+          compImg.src = jpegUrl;
+        }
+      }
+
+      function renderDeepfakeLab() {
+        const activeCase = DF_CASES.find(c => c.id === dfState.activeCaseId) || DF_CASES[0];
+        const stats = getDeepfakeStats();
+        const accPct = Math.round((stats.correct / stats.total) * 100);
+
+        document.getElementById("df-accuracy-val").textContent = `${accPct}% (${stats.correct}/${stats.total})`;
+        document.getElementById("df-lenses-val").textContent = `${dfState.usedLenses.length} / 4`;
+        document.getElementById("df-quiz-val").textContent = `${stats.quizCorrect} / ${DF_QUIZ.length}`;
+        document.getElementById("df-score-val").textContent = String(stats.score);
+
+        const listEl = document.getElementById("df-case-list");
+        listEl.innerHTML = "";
+        DF_CASES.forEach(c => {
+          const btn = document.createElement("button");
+          const verdict = dfState.verdicts[c.id];
+          btn.className = `df-case-btn${c.id === activeCase.id ? " active" : ""}${verdict === true ? " solved" : ""}`;
+          const statusTxt = verdict === true ? "✓ სწორი" : (verdict === false ? "✗ შეცდომა" : "ახალი");
+          btn.innerHTML = `<div class="df-case-top"><span>${c.title}</span><span>${statusTxt}</span></div><div class="df-case-sub">${c.type}</div>`;
+          btn.addEventListener("click", () => {
+            dfState.activeCaseId = c.id;
+            document.getElementById("df-feedback").textContent = "";
+            renderDeepfakeLab();
+          });
+          listEl.appendChild(btn);
+        });
+
+        document.getElementById("df-case-title").textContent = activeCase.title;
+        document.getElementById("df-case-meta").textContent = activeCase.type;
+        document.getElementById("df-audio-bar").textContent = activeCase.audioNote;
+        document.getElementById("df-lens-text").textContent = activeCase.lenses[dfState.activeLens] || activeCase.lenses.edge;
+
+        const isChecked = activeCase.id in dfState.verdicts;
+        const badge = document.getElementById("df-case-badge");
+        badge.textContent = !isChecked
+          ? "სტატუსი: შეუმოწმებელი"
+          : (activeCase.isDeepfake ? "პასუხი: დისფეიკი (Deepfake)" : "პასუხი: ავთენტური (Real)");
+
+        document.getElementById("df-anomaly-pct").textContent = `${activeCase.anomaly}%`;
+        document.getElementById("df-anomaly-fill").style.width = `${activeCase.anomaly}%`;
+
+        const revealEl = document.getElementById("df-reveal-note");
+        if (isChecked) {
+          revealEl.style.display = "block";
+          revealEl.textContent = activeCase.reveal;
+        } else {
+          revealEl.style.display = "none";
+        }
+
+        document.querySelectorAll("#df-lens-bar button").forEach(b => {
+          b.classList.toggle("active-lens", b.dataset.lens === dfState.activeLens);
+        });
+
+        renderDfSceneSVG(activeCase, dfState.activeLens);
+        renderDfGradientMap();
+
+        const quizEl = document.getElementById("df-quiz-container");
+        quizEl.innerHTML = "";
+        DF_QUIZ.forEach(item => {
+          const wrap = document.createElement("div");
+          wrap.className = "micro-quiz";
+          wrap.innerHTML = `<div class="micro-quiz-q">${item.q}</div>`;
+          const grp = document.createElement("div");
+          grp.className = "btn-group";
+          const ans = dfState.quizAnswers[item.id];
+          item.opts.forEach(opt => {
+            const btn = document.createElement("button");
+            btn.textContent = opt.text;
+            if (ans === true && opt.ok) btn.classList.add("active");
+            btn.addEventListener("click", () => {
+              const firstTime = !(item.id in dfState.quizAnswers);
+              dfState.quizAnswers[item.id] = opt.ok;
+              if (opt.ok && firstTime) dfState.score += 5;
+              saveDfState();
+              renderDeepfakeLab();
+            });
+            grp.appendChild(btn);
+          });
+          wrap.appendChild(grp);
+          if (ans === true) {
+            const note = document.createElement("div");
+            note.className = "micro-quiz-feedback";
+            note.style.color = "#15803d";
+            note.textContent = "✓ სწორი პასუხი";
+            wrap.appendChild(note);
+          } else if (ans === false) {
+            const note = document.createElement("div");
+            note.className = "micro-quiz-feedback";
+            note.style.color = "#b91c1c";
+            note.textContent = "✗ სცადეთ სხვა ვარიანტი";
+            wrap.appendChild(note);
+          }
+          quizEl.appendChild(wrap);
+        });
+
+        updateCertificateUI();
+      }
+
+      // Initialize Certificate & Deepfake modules after DF_CASES and dfState are declared
+      initDeepfakeModule();
+      initCertificateModule();
+    })();
+  </script>
+</body>
+</html>
